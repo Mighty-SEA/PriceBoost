@@ -19,7 +19,6 @@ type DatasetRow struct {
 	PriceShown    float64 `gorm:"column:price_shown"`
 	PriceOriginal float64 `gorm:"column:price_original"`
 	TotalStock    int     `gorm:"column:total_stock"`
-	WishlistCount int     `gorm:"column:wishlist_count"`
 	Rating        float64 `gorm:"column:rating"`
 	RatingStar5   int     `gorm:"column:rating_star_5"`
 	RatingStar4   int     `gorm:"column:rating_star_4"`
@@ -28,7 +27,6 @@ type DatasetRow struct {
 	RatingStar1   int     `gorm:"column:rating_star_1"`
 	TotalVariants int     `gorm:"column:total_variants"`
 	ShopName      string  `gorm:"column:shop_name"`
-	ShopRating    float64 `gorm:"column:shop_rating"`
 	ShopReviews   int     `gorm:"column:shop_reviews"`
 	ShopCity      string  `gorm:"column:shop_city"`
 }
@@ -64,7 +62,6 @@ func DownloadDatasetHandler(c *gin.Context) {
 			s.price_shown, 
 			s.price_original, 
 			s.total_stock, 
-			s.wishlist_count, 
 			s.rating, 
 			s.rating_star_5,
 			s.rating_star_4,
@@ -73,7 +70,6 @@ func DownloadDatasetHandler(c *gin.Context) {
 			s.rating_star_1,
 			s.total_variants,
 			sh.name as shop_name,
-			COALESCE(sh.rating, 0.0) as shop_rating,
 			COALESCE(sh.total_reviews, 0) as shop_reviews,
 			sh.city as shop_city
 		FROM products p
@@ -107,7 +103,6 @@ func DownloadDatasetHandler(c *gin.Context) {
 		"price_shown",
 		"price_original",
 		"total_stock",
-		"wishlist_count",
 		"rating_avg",
 		"rating_star_5",
 		"rating_star_4",
@@ -117,7 +112,6 @@ func DownloadDatasetHandler(c *gin.Context) {
 		"total_rating_count",
 		"total_variants",
 		"shop_name",
-		"shop_rating",
 		"shop_reviews",
 		"shop_city",
 	}
@@ -137,7 +131,6 @@ func DownloadDatasetHandler(c *gin.Context) {
 			fmt.Sprintf("%.2f", row.PriceShown),
 			fmt.Sprintf("%.2f", row.PriceOriginal),
 			strconv.Itoa(row.TotalStock),
-			strconv.Itoa(row.WishlistCount),
 			fmt.Sprintf("%.2f", row.Rating),
 			strconv.Itoa(row.RatingStar5),
 			strconv.Itoa(row.RatingStar4),
@@ -147,7 +140,6 @@ func DownloadDatasetHandler(c *gin.Context) {
 			strconv.Itoa(totalRating),
 			strconv.Itoa(row.TotalVariants),
 			row.ShopName,
-			fmt.Sprintf("%.2f", row.ShopRating),
 			strconv.Itoa(row.ShopReviews),
 			row.ShopCity,
 		}

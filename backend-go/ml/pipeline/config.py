@@ -3,9 +3,9 @@
 # Daftar seluruh kolom yang dimuat dari database
 SQL_COLUMNS = [
     'id', 'condition', 'min_order', 'price_shown', 'price_original', 
-    'total_stock', 'wishlist_count', 'rating', 'rating_star_5', 
+    'total_stock', 'rating', 'rating_star_5', 
     'rating_star_4', 'rating_star_3', 'rating_star_2', 'rating_star_1', 
-    'total_variants', 'shop_rating', 'shop_reviews'
+    'total_variants', 'shop_reviews'
 ]
 
 # Daftar fitur akhir yang digunakan untuk pelatihan model
@@ -13,7 +13,6 @@ FEATURES = [
     'condition_val', 
     'min_order', 
     'total_stock', 
-    'wishlist_count', 
     'rating', 
     'rating_star_5', 
     'rating_star_4', 
@@ -22,7 +21,6 @@ FEATURES = [
     'rating_star_1', 
     'total_rating_count',
     'total_variants', 
-    'shop_rating', 
     'shop_reviews'
 ]
 
@@ -30,7 +28,6 @@ FEATURES = [
 NUMERIC_FEATURES_TO_SCALE = [
     'min_order', 
     'total_stock', 
-    'wishlist_count', 
     'rating', 
     'rating_star_5', 
     'rating_star_4', 
@@ -39,7 +36,6 @@ NUMERIC_FEATURES_TO_SCALE = [
     'rating_star_1', 
     'total_rating_count',
     'total_variants', 
-    'shop_rating', 
     'shop_reviews'
 ]
 
