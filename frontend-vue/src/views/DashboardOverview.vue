@@ -191,11 +191,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, inject, ref } from 'vue'
 import { usePriceBoost } from '../composables/usePriceBoost'
 import UiCard from '../components/UiCard.vue'
 import UiSpinner from '../components/UiSpinner.vue'
 import UiBadge from '../components/UiBadge.vue'
+
+// Inject global theme to update chart styles reactively
+const theme = inject('theme', ref('dark'))
 
 const {
   products,
@@ -304,19 +307,19 @@ const categoryChartOptions = computed(() => {
   return {
     labels: labels,
     chart: {
-      foreColor: '#a1a1aa',
+      foreColor: theme.value === 'light' ? '#71717a' : '#a1a1aa',
       background: 'transparent'
     },
     colors: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#a855f7', '#71717a'],
     stroke: {
       show: true,
-      colors: ['#18181b'],
+      colors: [theme.value === 'light' ? '#ffffff' : '#18181b'],
       width: 2
     },
     legend: {
       position: 'bottom',
       labels: {
-        colors: '#fafafa'
+        colors: theme.value === 'light' ? '#09090b' : '#fafafa'
       }
     },
     plotOptions: {
@@ -326,12 +329,12 @@ const categoryChartOptions = computed(() => {
           background: 'transparent',
           labels: {
             show: true,
-            name: { show: true, color: '#a1a1aa' },
-            value: { show: true, color: '#fafafa', formatter: (val) => `${val} Pcs` },
+            name: { show: true, color: theme.value === 'light' ? '#71717a' : '#a1a1aa' },
+            value: { show: true, color: theme.value === 'light' ? '#09090b' : '#fafafa', formatter: (val) => `${val} Pcs` },
             total: {
               show: true,
               label: 'Total Produk',
-              color: '#a1a1aa',
+              color: theme.value === 'light' ? '#71717a' : '#a1a1aa',
               formatter: () => `${products.value.length}`
             }
           }
@@ -342,7 +345,7 @@ const categoryChartOptions = computed(() => {
       enabled: false
     },
     tooltip: {
-      theme: 'dark'
+      theme: theme.value
     }
   }
 })
@@ -378,7 +381,7 @@ const cityChartOptions = computed(() => {
   return {
     chart: {
       toolbar: { show: false },
-      foreColor: '#a1a1aa',
+      foreColor: theme.value === 'light' ? '#71717a' : '#a1a1aa',
       background: 'transparent'
     },
     colors: ['#6366f1'],
@@ -390,17 +393,17 @@ const cityChartOptions = computed(() => {
       }
     },
     grid: {
-      borderColor: 'rgba(255, 255, 255, 0.05)'
+      borderColor: theme.value === 'light' ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.05)'
     },
     xaxis: {
       categories: labels,
       labels: {
-        style: { colors: '#a1a1aa' }
+        style: { colors: theme.value === 'light' ? '#71717a' : '#a1a1aa' }
       }
     },
     yaxis: {
       labels: {
-        style: { colors: '#a1a1aa' }
+        style: { colors: theme.value === 'light' ? '#71717a' : '#a1a1aa' }
       }
     },
     dataLabels: {
@@ -408,7 +411,7 @@ const cityChartOptions = computed(() => {
       formatter: (val) => `${val} Toko`
     },
     tooltip: {
-      theme: 'dark'
+      theme: theme.value
     }
   }
 })

@@ -142,7 +142,7 @@
                 
                 <div 
                   v-if="expandedNormIds.includes(kw.id)" 
-                  style="background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-top: none; border-radius: 0 0 6px 6px; padding: 15px;"
+                  style="background: var(--bg-main); border: 1px solid var(--border-color); border-top: none; border-radius: 0 0 6px 6px; padding: 15px;"
                 >
                   <!-- Ringkasan Penyaringan Data -->
                   <div style="display: flex; gap: 15px; font-size: 11px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--text-secondary);">

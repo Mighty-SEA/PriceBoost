@@ -30,6 +30,12 @@
   --color-danger: #ef4444;         /* Muted Crimson (Expensive) */
   --color-danger-bg: rgba(239, 68, 68, 0.06);
   --color-danger-border: rgba(239, 68, 68, 0.2);
+  
+  /* Input & Button Theme Variables */
+  --bg-input: #0c0c0e;
+  --btn-secondary-hover-bg: rgba(255, 255, 255, 0.03);
+  --btn-disabled-bg: #27272a;
+  --btn-disabled-color: #71717a;
 }
 
 :root.light-theme {
@@ -55,6 +61,12 @@
   
   --color-danger-bg: rgba(239, 68, 68, 0.08);
   --color-danger-border: rgba(239, 68, 68, 0.25);
+  
+  /* Input & Button Theme Variables for Light Mode */
+  --bg-input: #ffffff;
+  --btn-secondary-hover-bg: rgba(9, 9, 11, 0.04);
+  --btn-disabled-bg: #e4e4e7;
+  --btn-disabled-color: #a1a1aa;
 }
 
 body, .sidebar, .main-content, .card, .menu-item, .metric-card, .chart-container, .table-container, th, td, input, select, button, .panel-card, .modal-content, .progress-bar-container, .floating-scraper-banner {
@@ -261,7 +273,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .input-control {
-  background-color: #0c0c0e;
+  background-color: var(--bg-input);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   color: var(--text-primary);
@@ -314,9 +326,9 @@ textarea.input-control {
 }
 
 .btn-primary:disabled {
-  background-color: #27272a;
-  color: #71717a;
-  border-color: #27272a;
+  background-color: var(--btn-disabled-bg);
+  color: var(--btn-disabled-color);
+  border-color: var(--btn-disabled-bg);
   cursor: not-allowed;
 }
 
@@ -327,13 +339,13 @@ textarea.input-control {
 }
 
 .btn-secondary:hover {
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: var(--btn-secondary-hover-bg);
   border-color: var(--border-color-hover);
 }
 
 .btn-secondary:disabled {
-  color: #71717a;
-  border-color: #27272a;
+  color: var(--btn-disabled-color);
+  border-color: var(--btn-disabled-bg);
   cursor: not-allowed;
 }
 
