@@ -45,7 +45,6 @@ def fetch_product_data(conn, keyword_id):
         s.price_shown, 
         s.price_original, 
         s.total_stock, 
-        s.wishlist_count, 
         s.rating, 
         s.rating_star_5,
         s.rating_star_4,
@@ -53,7 +52,6 @@ def fetch_product_data(conn, keyword_id):
         s.rating_star_2,
         s.rating_star_1,
         s.total_variants,
-        COALESCE(sh.rating, 0.0) as shop_rating,
         COALESCE(sh.total_reviews, 0) as shop_reviews
     FROM products p
     JOIN product_keywords pk ON pk.product_id = p.id
