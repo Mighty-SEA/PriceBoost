@@ -135,6 +135,7 @@ h1, h2, h3, h4, h5, h6 {
   position: fixed;
   height: 100vh;
   z-index: 100;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .main-content {
@@ -142,6 +143,7 @@ h1, h2, h3, h4, h5, h6 {
   margin-left: 250px;
   padding: 40px;
   min-height: 100vh;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease, border-color 0.25s ease;
 }
 
 /* Sidebar Logo & Menu */
@@ -593,4 +595,268 @@ textarea.input-control {
 .theme-toggle-btn svg {
   width: 16px;
   height: 16px;
+}
+
+/* Sidebar Footer Class */
+.sidebar-footer {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
+  padding-top: 15px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   SIDEBAR COLLAPSED & MOBILE RESPONSIVE STYLES
+   ========================================================================== */
+
+/* Collapsed Sidebar Styles (Desktop) */
+.sidebar.collapsed {
+  width: 72px;
+  padding: 24px 12px;
+}
+
+.sidebar.collapsed .sidebar-logo span,
+.sidebar.collapsed .menu-item span,
+.sidebar.collapsed .theme-toggle-btn span,
+.sidebar.collapsed .logout-btn span,
+.sidebar.collapsed .sidebar-footer {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-logo {
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.sidebar.collapsed .menu-item {
+  justify-content: center;
+  padding: 11px 0;
+}
+
+.sidebar.collapsed .theme-toggle-btn,
+.sidebar.collapsed .logout-btn {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.main-content.sidebar-collapsed {
+  margin-left: 72px;
+}
+
+/* CSS Tooltip for Collapsed Sidebar Items */
+.sidebar.collapsed .menu-item[title]:hover::after,
+.sidebar.collapsed .theme-toggle-btn[title]:hover::after,
+.sidebar.collapsed .logout-btn[title]:hover::after {
+  content: attr(title);
+  position: absolute;
+  left: 82px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  z-index: 200;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+
+/* Mobile Header (Hidden by default on Desktop) */
+.mobile-header {
+  display: none;
+}
+
+/* Responsive Media Queries */
+
+/* 1. Tablet Auto-Collapse (max-width: 1024px) */
+@media (max-width: 1024px) and (min-width: 769px) {
+  /* Automatically collapse sidebar on tablet unless explicitly expanded */
+  .sidebar:not(.expanded) {
+    width: 72px;
+    padding: 24px 12px;
+  }
+  .sidebar:not(.expanded) .sidebar-logo span,
+  .sidebar:not(.expanded) .menu-item span,
+  .sidebar:not(.expanded) .theme-toggle-btn span,
+  .sidebar:not(.expanded) .logout-btn span,
+  .sidebar:not(.expanded) .sidebar-footer {
+    display: none;
+  }
+  .sidebar:not(.expanded) .sidebar-logo {
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+  .sidebar:not(.expanded) .menu-item {
+    justify-content: center;
+    padding: 11px 0;
+  }
+  .sidebar:not(.expanded) .theme-toggle-btn,
+  .sidebar:not(.expanded) .logout-btn {
+    justify-content: center;
+    padding: 10px 0;
+  }
+  .main-content:not(.sidebar-expanded) {
+    margin-left: 72px;
+  }
+
+  /* Add Tooltips for Auto-Collapsed Tablet View */
+  .sidebar:not(.expanded) .menu-item[title]:hover::after,
+  .sidebar:not(.expanded) .theme-toggle-btn[title]:hover::after,
+  .sidebar:not(.expanded) .logout-btn[title]:hover::after {
+    content: attr(title);
+    position: absolute;
+    left: 82px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    z-index: 200;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    pointer-events: none;
+  }
+}
+
+/* 2. Mobile Layout (max-width: 768px) */
+@media (max-width: 768px) {
+  .mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background-color: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 16px;
+    z-index: 120;
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text-primary);
+    user-select: none;
+  }
+
+  .hamburger-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    border-radius: 8px;
+    transition: background-color 0.2s ease;
+  }
+
+  .hamburger-btn:hover {
+    background-color: var(--bg-card-hover);
+  }
+
+  /* Sidebar transformed into sliding drawer */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: -250px;
+    width: 250px !important; /* Force full width on mobile drawer */
+    height: 100vh;
+    z-index: 130;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    padding: 24px;
+    transform: translateX(0);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(250px);
+  }
+
+  .sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 125;
+    animation: fadeInOverlay 0.25s ease-out;
+  }
+
+  @keyframes fadeInOverlay {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Cancel collapsed styling in mobile drawer */
+  .sidebar.collapsed {
+    width: 250px;
+    padding: 24px;
+  }
+  .sidebar.collapsed .sidebar-logo span,
+  .sidebar.collapsed .menu-item span,
+  .sidebar.collapsed .theme-toggle-btn span,
+  .sidebar.collapsed .logout-btn span,
+  .sidebar.collapsed .sidebar-footer {
+    display: inline-block;
+  }
+  .sidebar.collapsed .sidebar-logo {
+    justify-content: flex-start;
+    margin-bottom: 36px;
+  }
+  .sidebar.collapsed .menu-item {
+    justify-content: flex-start;
+    padding: 11px 16px;
+  }
+  .sidebar.collapsed .theme-toggle-btn,
+  .sidebar.collapsed .logout-btn {
+    justify-content: flex-start;
+    padding: 10px 16px;
+  }
+
+  /* Hide desktop collapse trigger on mobile */
+  .toggle-sidebar-item {
+    display: none !important;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
+    padding: 84px 16px 24px 16px; /* Top padding clears mobile header */
+  }
+
+  /* Grid columns collapse to single column */
+  .grid-2, .grid-3 {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* Reposition scraper progress drawer to the bottom on mobile */
+  .floating-scraper-banner {
+    top: auto;
+    bottom: 16px;
+    right: 16px;
+    width: calc(100% - 32px);
+    z-index: 100;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.25);
+  }
 }

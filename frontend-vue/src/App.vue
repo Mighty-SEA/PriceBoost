@@ -4,11 +4,32 @@
 
   <!-- 2. Authenticated Mode: Show Dashboard Container -->
   <div v-else class="app-container">
+    <!-- Mobile Top Bar Header (Visible only on mobile devices <= 768px) -->
+    <header class="mobile-header">
+      <button class="hamburger-btn" @click="isMobileMenuOpen = !isMobileMenuOpen" aria-label="Toggle Menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <div class="mobile-brand">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <span>PriceBoost</span>
+      </div>
+      <div style="width: 22px;"></div> <!-- Empty spacer to perfectly center logo on mobile -->
+    </header>
+
+    <!-- Sidebar Overlay Drawer Closer (Visible only in mobile drawer state) -->
+    <div v-if="isMobileMenuOpen" class="sidebar-overlay" @click="isMobileMenuOpen = false"></div>
+
     <!-- Sidebar Navigation -->
-    <aside class="sidebar">
+    <aside :class="['sidebar', isSidebarCollapsed ? 'collapsed' : '', isMobileMenuOpen ? 'mobile-open' : '']">
       <!-- Premium Logo Mark -->
       <div class="sidebar-logo">
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 5px var(--color-accent-glow));">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 5px var(--color-accent-glow)); flex-shrink: 0;">
           <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
         </svg>
         <span>PriceBoost</span>
@@ -20,6 +41,7 @@
         <li 
           :class="['menu-item', activeTab === 'dashboard' ? 'active' : '']"
           @click="setTab('dashboard')"
+          :title="isSidebarCollapsed ? 'Dashboard' : ''"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
             <rect x="3" y="3" width="7" height="7"></rect>
@@ -34,6 +56,7 @@
         <li 
           :class="['menu-item', activeTab === 'scraper' ? 'active' : '']"
           @click="setTab('scraper')"
+          :title="isSidebarCollapsed ? 'Kontrol Scraper' : ''"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
             <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
@@ -47,6 +70,7 @@
         <li 
           :class="['menu-item', activeTab === 'recommendations' ? 'active' : '']"
           @click="setTab('recommendations')"
+          :title="isSidebarCollapsed ? 'Rekomendasi AI' : ''"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
             <path d="m15 4 5 5"></path>
@@ -69,6 +93,7 @@
           v-if="canManageUsers"
           :class="['menu-item', activeTab === 'users' ? 'active' : '']"
           @click="setTab('users')"
+          :title="isSidebarCollapsed ? 'Manajemen User' : ''"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -78,11 +103,26 @@
           </svg>
           <span>Manajemen User</span>
         </li>
+
+        <!-- 7. Sidebar Toggle Collapse (Visible only on desktop devices > 768px) -->
+        <li 
+          class="menu-item toggle-sidebar-item" 
+          @click="toggleSidebar"
+          :title="isSidebarCollapsed ? 'Perluas Menu' : 'Ciutkan Menu'"
+        >
+          <svg v-if="isSidebarCollapsed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+          <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Ciutkan Menu</span>
+        </li>
       </ul>
 
       <!-- Premium Theme Toggle Switch -->
       <div class="theme-toggle-container">
-        <button class="theme-toggle-btn" @click="toggleTheme">
+        <button class="theme-toggle-btn" @click="toggleTheme" :title="isSidebarCollapsed ? (theme === 'dark' ? 'White Mode' : 'Dark Mode') : ''">
           <template v-if="theme === 'dark'">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
               <circle cx="12" cy="12" r="5"></circle>
@@ -108,7 +148,7 @@
 
       <!-- Logout Button -->
       <div style="margin-top: 10px;">
-        <button class="logout-btn" @click="handleLogout">
+        <button class="logout-btn" @click="handleLogout" :title="isSidebarCollapsed ? 'Keluar (Logout)' : ''">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
             <polyline points="16 17 21 12 16 7"></polyline>
@@ -119,14 +159,14 @@
       </div>
 
       <!-- Footer Info -->
-      <div style="margin-top: auto; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 15px; line-height: 1.4;">
+      <div class="sidebar-footer">
         PriceBoost Client v1.0.0<br />
         Backend Go: Port 8080
       </div>
     </aside>
 
     <!-- Main Content Panel -->
-    <main class="main-content">
+    <main :class="['main-content', isSidebarCollapsed ? 'sidebar-collapsed' : '']">
       <!-- Floating Background Scraper Progress Drawer -->
       <div 
         v-if="scraperJobStatus.status === 'running'" 
@@ -209,11 +249,21 @@ import LoginView from './views/LoginView.vue'
 
 const { isAuthenticated, canManageUsers, logout } = useAuth()
 
+// Collapsible Sidebar & Mobile Menu State
+const isSidebarCollapsed = ref(localStorage.getItem('sidebarCollapsed') === 'true')
+const isMobileMenuOpen = ref(false)
+
+const toggleSidebar = () => {
+  isSidebarCollapsed.value = !isSidebarCollapsed.value
+  localStorage.setItem('sidebarCollapsed', isSidebarCollapsed.value)
+}
+
 // Tab switcher state with LocalStorage persistence
 const activeTab = ref(localStorage.getItem('activeTab') || 'dashboard')
 const setTab = (tabName) => {
   activeTab.value = tabName
   localStorage.setItem('activeTab', tabName)
+  isMobileMenuOpen.value = false // Auto-close mobile sidebar drawer on click
 }
 
 // Light / Dark Theme State with LocalStorage persistence and global provision
