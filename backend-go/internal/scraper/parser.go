@@ -216,10 +216,9 @@ func ParsePDPDetails(cache map[string]interface{}, html string) PDPDetails {
 		if strings.HasPrefix(k, "pdpBasicInfo") {
 			if basicObj, ok := v.(map[string]interface{}); ok {
 				details.ShopID = fmt.Sprintf("%v", basicObj["shopID"])
-				details.ShopName = fmt.Sprintf("%v", basicObj["shopName"])
-				if domain, ok := basicObj["shopDomain"].(string); ok {
-					details.ShopDomain = domain
-				}
+				// Mask shop Name and Domain for research ethics compliance
+				details.ShopName = "Merchant_" + details.ShopID
+				details.ShopDomain = "merchant-" + details.ShopID
 			}
 			break
 		}
@@ -376,8 +375,8 @@ func ParseShopDetails(cache map[string]interface{}) ShopDetails {
 	for _, v := range cache {
 		if valMap, ok := v.(map[string]interface{}); ok {
 			if valMap["__typename"] == "imageData" {
-				if avatar, ok := valMap["avatar"].(string); ok {
-					details.ShopAvatar = avatar
+				if _, ok := valMap["avatar"].(string); ok {
+					details.ShopAvatar = "" // Cleared for research ethics compliance
 					break
 				}
 			}

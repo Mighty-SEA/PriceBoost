@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"math/rand"
 	"net"
@@ -340,11 +341,14 @@ func ScrapeSearchResults(gConn *gorm.DB, keyword string, totalPages int) ([]db.P
 
 				cleanURL := CleanTokopediaURL(p.URL)
 
-				// Create/Update Shop minimal
-				shopID := "shop_gql_" + strings.ReplaceAll(strings.ToLower(p.Shop.Name), " ", "_")
+				// Create/Update Shop minimal (anonymized for research ethics compliance)
+				nameCheck := fmt.Sprintf("%x", crc32.ChecksumIEEE([]byte(p.Shop.Name)))
+				shopID := "shop_" + nameCheck
+				maskedName := "Merchant_" + nameCheck
+
 				shopdb := db.Shop{
 					ID:        shopID,
-					Name:      p.Shop.Name,
+					Name:      maskedName,
 					Domain:    "",
 					City:      p.Shop.City,
 					UpdatedAt: time.Now(),

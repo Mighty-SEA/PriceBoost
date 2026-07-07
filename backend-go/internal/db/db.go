@@ -83,6 +83,18 @@ func InitDB() (*gorm.DB, error) {
 	// Seed default Super Admin account if not exists
 	seedSuperAdmin(db)
 
+	// Sanitize existing shops to comply with research ethics (anonymize merchant names)
+	err = db.Model(&Shop{}).Where("name NOT LIKE 'Merchant_%'").Updates(map[string]interface{}{
+		"name":       gorm.Expr("'Merchant_' || id"),
+		"domain":     gorm.Expr("'merchant-' || id"),
+		"avatar_url": "",
+	}).Error
+	if err != nil {
+		logger.Warn(fmt.Sprintf("Failed to sanitize existing shops: %v", err))
+	} else {
+		logger.Info("Existing shops successfully sanitized for ethics compliance.")
+	}
+
 	DB = db
 	return db, nil
 }

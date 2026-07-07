@@ -68,7 +68,14 @@ Proses ekstraksi data dilakukan menggunakan dua metode pendekatan:
    * **Session Cookie Browser**: Memanfaatkan session cookies aktif (termasuk token otentikasi) yang disalin dari browser pengguna nyata dan diunggah melalui antarmuka web.
    * **Dynamic Delay**: Menambahkan waktu jeda acak (*sleep*) antara $0.5$ hingga $1.5$ detik setelah setiap request untuk menghindari pemblokiran (*rate limiting*) oleh sistem keamanan Tokopedia (Cloudflare).
 
-### C. Variabel Penelitian: Variabel Independen (X) & Dependen (Y)
+### C. Etika Penelitian & Anonimisasi Data Merchant
+Untuk memenuhi kepatuhan etika penelitian ilmiah dan menjaga privasi pihak ketiga (Tokopedia & merchant/penjual), sistem PriceBoost mematuhi prinsip anonimisasi data sensitif:
+1. **Anonimisasi Nama Toko (Shop Name)**: Nama asli toko tidak pernah ditampilkan di antarmuka pengguna dan tidak disimpan dalam database. Pada tingkat hulu parser scraper, nama toko riil langsung disamarkan secara algoritmis menjadi kode pengenal unik (seperti `Merchant_shop_gql_xxxx` atau `Merchant_1a2b3c4d` menggunakan checksum CRC32).
+2. **Anonimisasi Domain Toko (Shop Domain)**: Subdomain domain toko riil diubah menjadi format generik (`merchant-xxxx`).
+3. **Pembersihan Visual Identity (Shop Avatar)**: Sistem tidak mengambil link gambar avatar toko (`avatar_url` diset menjadi string kosong `""`) untuk memastikan tidak ada branding toko riil yang terekam di sistem.
+4. **Pembersihan Startup Otomatis**: Aplikasi dilengkapi dengan startup query yang membersihkan data lama secara berkala saat inisialisasi awal database PostgreSQL, memastikan tidak ada kebocoran nama toko riil di database.
+
+### D. Variabel Penelitian: Variabel Independen (X) & Dependen (Y)
 * **Variabel Dependen ($Y$)** / Target Regresi:
   * **$Y$**: `price_shown` (Harga tertera produk di pasar dalam satuan Rupiah).
 * **Variabel Independen ($X$)** / Fitur Prediktor Aktif (12 Fitur):
