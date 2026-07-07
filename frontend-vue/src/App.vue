@@ -119,7 +119,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, provide } from 'vue'
 import { usePriceBoost } from './composables/usePriceBoost'
 import DashboardOverview from './views/DashboardOverview.vue'
 import ScraperControl from './views/ScraperControl.vue'
@@ -132,8 +132,10 @@ const setTab = (tabName) => {
   localStorage.setItem('activeTab', tabName)
 }
 
-// Light / Dark Theme State with LocalStorage persistence
+// Light / Dark Theme State with LocalStorage persistence and global provision
 const theme = ref(localStorage.getItem('theme') || 'dark')
+provide('theme', theme)
+
 const toggleTheme = () => {
   theme.value = theme.value === 'dark' ? 'light' : 'dark'
   localStorage.setItem('theme', theme.value)

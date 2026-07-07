@@ -456,7 +456,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import axios from 'axios'
 import { usePriceBoost } from '../composables/usePriceBoost'
 import UiCard from '../components/UiCard.vue'
@@ -624,39 +624,44 @@ const sessionLoading = ref(false)
 const sessionSuccess = ref(false)
 const sessionMessage = ref('')
 
-// Polling State for Background Scraper
-let pollInterval = null
+// Polling State for list updates (keywords, pending products, modal products)
+// Instead of polling the /scrape/status endpoint redundantly, we watch the global status managed by App.vue
+let listRefreshInterval = null
 
-const startPolling = () => {
-  if (pollInterval) return
-  pollInterval = setInterval(async () => {
-    await fetchScraperStatus()
+const startListRefreshing = () => {
+  if (listRefreshInterval) return
+  listRefreshInterval = setInterval(async () => {
+    fetchKeywords()
+    fetchPendingProducts()
     
-    if (scraperJobStatus.value.status === 'running') {
-      fetchKeywords()
-      fetchPendingProducts()
-      if (viewState.value === 'details' && selectedKeyword.value) {
-        axios.get(`${API_BASE}/products?keyword_id=${selectedKeyword.value.id}`)
-          .then(res => {
-            modalProducts.value = res.data.data || []
-          })
-          .catch(err => console.error('Failed to poll category products:', err))
-      }
-    } else {
-      stopPolling()
-      fetchKeywords()
-      fetchProducts()
-      fetchPendingProducts()
+    if (viewState.value === 'details' && selectedKeyword.value) {
+      axios.get(`${API_BASE}/products?keyword_id=${selectedKeyword.value.id}`)
+        .then(res => {
+          modalProducts.value = res.data.data || []
+        })
+        .catch(err => console.error('Failed to poll category products:', err))
     }
-  }, 2500)
+  }, 4000) // 4 seconds is plenty fast for UI lists refresh
 }
 
-const stopPolling = () => {
-  if (pollInterval) {
-    clearInterval(pollInterval)
-    pollInterval = null
+const stopListRefreshing = () => {
+  if (listRefreshInterval) {
+    clearInterval(listRefreshInterval)
+    listRefreshInterval = null
   }
 }
+
+// Watch global scraper status to start/stop local list updates
+watch(() => scraperJobStatus.value.status, (newStatus) => {
+  if (newStatus === 'running') {
+    startListRefreshing()
+  } else {
+    stopListRefreshing()
+    fetchKeywords()
+    fetchProducts()
+    fetchPendingProducts()
+  }
+}, { immediate: true })
 
 // Detail View State
 const viewState = ref('list')
@@ -731,8 +736,8 @@ const triggerDetailScrapingByLimit = async () => {
     detailSuccess.value = true
     detailMessage.value = res.data.message
     
-    // Start active real-time status polling
-    startPolling()
+    // Fetch global scraper status immediately to trigger watcher
+    fetchScraperStatus()
   } catch (err) {
     detailSuccess.value = false
     detailMessage.value = err.response?.data?.error || 'Gagal memicu detail scraping per kategori.'
@@ -763,8 +768,8 @@ const triggerScrapeByKeyword = async (keywordId, force = false) => {
     detailSuccess.value = true
     detailMessage.value = res.data.message
     
-    // Start active real-time status polling
-    startPolling()
+    // Fetch global scraper status immediately to trigger watcher
+    fetchScraperStatus()
   } catch (err) {
     detailSuccess.value = false
     detailMessage.value = err.response?.data?.error || 'Gagal memicu detail scraping per kategori.'
@@ -806,16 +811,10 @@ onMounted(async () => {
   fetchProducts()
   await fetchKeywords()
   fetchPendingProducts()
-
-  // Check if scraper job is already running on load
-  await fetchScraperStatus()
-  if (scraperJobStatus.value.status === 'running') {
-    startPolling()
-  }
 })
 
 onBeforeUnmount(() => {
-  stopPolling()
+  stopListRefreshing()
 })
 </script>
 
