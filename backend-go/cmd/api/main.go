@@ -13,6 +13,12 @@ import (
 	"priceboost-backend/internal/logger"
 )
 
+func init() {
+	// Disable HTTP/2 globally for outbound HTTP requests to prevent
+	// Cloudflare stream ID errors / GQL fingerprint blocks.
+	os.Setenv("GODEBUG", "http2client=0")
+}
+
 // CORSMiddleware allows requests from other origins (such as Vue frontend)
 func CORSMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
