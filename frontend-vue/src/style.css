@@ -32,6 +32,35 @@
   --color-danger-border: rgba(239, 68, 68, 0.2);
 }
 
+:root.light-theme {
+  --bg-main: #f4f4f5;       /* Zinc 100 */
+  --bg-sidebar: #ffffff;    /* White */
+  --bg-card: #ffffff;       /* White */
+  --bg-card-hover: #fafafa;  /* Zinc 50 */
+  
+  --border-color: #e4e4e7;       /* Zinc 200 */
+  --border-color-hover: #d4d4d8; /* Zinc 300 */
+  
+  --text-primary: #09090b;    /* Zinc 950 */
+  --text-secondary: #71717a;  /* Zinc 500 */
+  --text-muted: #a1a1aa;      /* Zinc 400 */
+  
+  --color-accent-glow: rgba(99, 102, 241, 0.06);
+  
+  --color-success-bg: rgba(16, 185, 129, 0.08);
+  --color-success-border: rgba(16, 185, 129, 0.25);
+  
+  --color-warning-bg: rgba(245, 158, 11, 0.08);
+  --color-warning-border: rgba(245, 158, 11, 0.25);
+  
+  --color-danger-bg: rgba(239, 68, 68, 0.08);
+  --color-danger-border: rgba(239, 68, 68, 0.25);
+}
+
+body, .sidebar, .main-content, .card, .menu-item, .metric-card, .chart-container, .table-container, th, td, input, select, button, .panel-card, .modal-content, .progress-bar-container, .floating-scraper-banner {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
 /* Global Reset */
 * {
   margin: 0;
@@ -482,4 +511,42 @@ textarea.input-control {
 
 .modal-close-btn:hover {
   color: var(--text-primary);
+}
+
+/* Theme Toggle Switch */
+.theme-toggle-container {
+  margin-top: 15px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.theme-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  width: 100%;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--border-color-hover);
+  background-color: var(--bg-card-hover);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.theme-toggle-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }

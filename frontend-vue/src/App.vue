@@ -10,30 +10,35 @@
         <!-- 1. Dashboard Overview -->
         <li 
           :class="['menu-item', activeTab === 'dashboard' ? 'active' : '']"
-          @click="activeTab = 'dashboard'"
+          @click="setTab('dashboard')"
         >
           Dashboard
         </li>
 
-
         <!-- 3. Scraper Control -->
         <li 
           :class="['menu-item', activeTab === 'scraper' ? 'active' : '']"
-          @click="activeTab = 'scraper'"
+          @click="setTab('scraper')"
         >
           Kontrol Scraper
         </li>
 
-
-
         <!-- 5. AI Recommendations -->
         <li 
           :class="['menu-item', activeTab === 'recommendations' ? 'active' : '']"
-          @click="activeTab = 'recommendations'"
+          @click="setTab('recommendations')"
         >
           Rekomendasi AI
         </li>
       </ul>
+
+      <!-- Theme Toggle Switch -->
+      <div class="theme-toggle-container">
+        <button class="theme-toggle-btn" @click="toggleTheme">
+          <span v-if="theme === 'dark'">☀️ Light Mode</span>
+          <span v-else>🌙 Dark Mode</span>
+        </button>
+      </div>
 
       <!-- Footer Info -->
       <div style="margin-top: auto; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 15px; line-height: 1.4;">
@@ -114,14 +119,33 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { usePriceBoost } from './composables/usePriceBoost'
 import DashboardOverview from './views/DashboardOverview.vue'
 import ScraperControl from './views/ScraperControl.vue'
 import PriceRecommendations from './views/PriceRecommendations.vue'
 
-// Tab switcher state
-const activeTab = ref('dashboard')
+// Tab switcher state with LocalStorage persistence
+const activeTab = ref(localStorage.getItem('activeTab') || 'dashboard')
+const setTab = (tabName) => {
+  activeTab.value = tabName
+  localStorage.setItem('activeTab', tabName)
+}
+
+// Light / Dark Theme State with LocalStorage persistence
+const theme = ref(localStorage.getItem('theme') || 'dark')
+const toggleTheme = () => {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+  localStorage.setItem('theme', theme.value)
+  applyTheme()
+}
+const applyTheme = () => {
+  if (theme.value === 'light') {
+    document.documentElement.classList.add('light-theme')
+  } else {
+    document.documentElement.classList.remove('light-theme')
+  }
+}
 
 const { scraperJobStatus, fetchScraperStatus, fetchProducts, fetchKeywords, fetchPendingProducts } = usePriceBoost()
 
@@ -136,37 +160,79 @@ const progressPercentage = computed(() => {
   return (scraperJobStatus.value.current / total) * 100
 })
 
+// Dynamic Adaptive Polling logic
 let pollInterval = null
+const currentPollingSpeed = ref(0) // 0 = no polling, 1500 = fast, 15000 = slow
 
-onMounted(() => {
-  // Start background status polling
-  fetchScraperStatus()
-  pollInterval = setInterval(async () => {
-    const oldStatus = scraperJobStatus.value.status
-    await fetchScraperStatus()
-    const newStatus = scraperJobStatus.value.status
+const runPollingCycle = async () => {
+  const oldStatus = scraperJobStatus.value.status
+  await fetchScraperStatus()
+  const newStatus = scraperJobStatus.value.status
 
-    // Trigger toast notification when transition from running -> completed or failed
-    if (oldStatus === 'running' && (newStatus === 'completed' || newStatus === 'failed')) {
-      finishedStatus.value = newStatus
-      showFinishedBanner.value = true
-      isExpanded.value = false
-      
-      // Re-fetch products, keywords, and pending products locally
-      fetchProducts()
-      fetchKeywords()
-      fetchPendingProducts()
-      
-      // Auto hide banner after 6 seconds
-      setTimeout(() => {
-        showFinishedBanner.value = false
-      }, 6000)
-    }
-  }, 1500)
+  // Trigger toast notification when transition from running -> completed or failed
+  if (oldStatus === 'running' && (newStatus === 'completed' || newStatus === 'failed')) {
+    finishedStatus.value = newStatus
+    showFinishedBanner.value = true
+    isExpanded.value = false
+    
+    // Re-fetch products, keywords, and pending products locally
+    fetchProducts()
+    fetchKeywords()
+    fetchPendingProducts()
+    
+    // Auto hide banner after 6 seconds
+    setTimeout(() => {
+      showFinishedBanner.value = false
+    }, 6000)
+  }
+}
+
+const adjustPollingSpeed = () => {
+  const status = scraperJobStatus.value.status
+  let targetSpeed = 15000 // default slow polling (15s) when idle
+  
+  if (status === 'running') {
+    targetSpeed = 1500 // fast polling (1.5s) when scraper is working
+  }
+  
+  if (currentPollingSpeed.value !== targetSpeed) {
+    stopPolling()
+    startPolling(targetSpeed)
+  }
+}
+
+const startPolling = (speedMs) => {
+  currentPollingSpeed.value = speedMs
+  pollInterval = setInterval(runPollingCycle, speedMs)
+}
+
+const stopPolling = () => {
+  if (pollInterval) {
+    clearInterval(pollInterval)
+    pollInterval = null
+  }
+  currentPollingSpeed.value = 0
+}
+
+// Watch scraper status to dynamically speed up/slow down polling
+watch(() => scraperJobStatus.value.status, () => {
+  adjustPollingSpeed()
+})
+
+onMounted(async () => {
+  // Initialize theme
+  applyTheme()
+  
+  // Initial check of scraper status
+  await fetchScraperStatus()
+  
+  // Start polling with appropriate initial speed
+  const initialSpeed = scraperJobStatus.value.status === 'running' ? 1500 : 15000
+  startPolling(initialSpeed)
 })
 
 onUnmounted(() => {
-  if (pollInterval) clearInterval(pollInterval)
+  stopPolling()
 })
 </script>
 
