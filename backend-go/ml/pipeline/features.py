@@ -12,10 +12,8 @@ def encode_categorical(df):
     # 2. Penskalaan tipe kolom eksplisit ke float untuk mencegah error DMatrix
     df['price_shown'] = df['price_shown'].astype(float)
     df['rating'] = df['rating'].astype(float)
-    df['shop_rating'] = df['shop_rating'].astype(float)
     df['min_order'] = df['min_order'].astype(float)
     df['total_stock'] = df['total_stock'].astype(float)
-    df['wishlist_count'] = df['wishlist_count'].astype(float)
     
     df['rating_star_5'] = df['rating_star_5'].astype(float)
     df['rating_star_4'] = df['rating_star_4'].astype(float)
