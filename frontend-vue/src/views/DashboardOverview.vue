@@ -321,7 +321,7 @@ const categoryChartOptions = computed(() => {
     legend: {
       position: 'bottom',
       labels: {
-        colors: theme.value === 'light' ? '#09090b' : '#fafafa'
+        colors: [theme.value === 'light' ? '#09090b' : '#fafafa']
       }
     },
     plotOptions: {
@@ -400,12 +400,12 @@ const cityChartOptions = computed(() => {
     xaxis: {
       categories: labels,
       labels: {
-        style: { colors: theme.value === 'light' ? '#71717a' : '#a1a1aa' }
+        style: { colors: [theme.value === 'light' ? '#71717a' : '#a1a1aa'] }
       }
     },
     yaxis: {
       labels: {
-        style: { colors: theme.value === 'light' ? '#71717a' : '#a1a1aa' }
+        style: { colors: [theme.value === 'light' ? '#71717a' : '#a1a1aa'] }
       }
     },
     dataLabels: {
