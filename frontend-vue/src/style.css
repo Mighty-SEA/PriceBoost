@@ -563,6 +563,33 @@ textarea.input-control {
   color: var(--text-primary);
 }
 
+.logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: transparent;
+  border: 1px solid transparent;
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--color-danger);
+  font-size: 13.5px;
+  font-weight: 500;
+  width: 100%;
+  justify-content: flex-start;
+  transition: all 0.2s ease;
+}
+
+.logout-btn:hover {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+}
+
+.logout-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
 .theme-toggle-btn svg {
   width: 16px;
   height: 16px;

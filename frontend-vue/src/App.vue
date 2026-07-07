@@ -1,5 +1,9 @@
 <template>
-  <div class="app-container">
+  <!-- 1. Guest Mode: Show Login Screen -->
+  <LoginView v-if="!isAuthenticated" :theme="theme" @toggle-theme="toggleTheme" />
+
+  <!-- 2. Authenticated Mode: Show Dashboard Container -->
+  <div v-else class="app-container">
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
       <!-- Premium Logo Mark -->
@@ -59,6 +63,21 @@
           </svg>
           <span>Rekomendasi AI</span>
         </li>
+
+        <!-- 6. User Management (Only for Super Admin & Admin) -->
+        <li 
+          v-if="canManageUsers"
+          :class="['menu-item', activeTab === 'users' ? 'active' : '']"
+          @click="setTab('users')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Manajemen User</span>
+        </li>
       </ul>
 
       <!-- Premium Theme Toggle Switch -->
@@ -84,6 +103,18 @@
             </svg>
             <span>Dark Mode</span>
           </template>
+        </button>
+      </div>
+
+      <!-- Logout Button -->
+      <div style="margin-top: 10px;">
+        <button class="logout-btn" @click="handleLogout">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Keluar (Logout)</span>
         </button>
       </div>
 
@@ -160,6 +191,7 @@
         <DashboardOverview v-if="activeTab === 'dashboard'" />
         <ScraperControl v-else-if="activeTab === 'scraper'" />
         <PriceRecommendations v-else-if="activeTab === 'recommendations'" />
+        <UserManagement v-else-if="activeTab === 'users' && canManageUsers" />
       </div>
     </main>
   </div>
@@ -168,9 +200,14 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, provide } from 'vue'
 import { usePriceBoost } from './composables/usePriceBoost'
+import { useAuth } from './composables/useAuth'
 import DashboardOverview from './views/DashboardOverview.vue'
 import ScraperControl from './views/ScraperControl.vue'
 import PriceRecommendations from './views/PriceRecommendations.vue'
+import UserManagement from './views/UserManagement.vue'
+import LoginView from './views/LoginView.vue'
+
+const { isAuthenticated, canManageUsers, logout } = useAuth()
 
 // Tab switcher state with LocalStorage persistence
 const activeTab = ref(localStorage.getItem('activeTab') || 'dashboard')
@@ -268,16 +305,25 @@ watch(() => scraperJobStatus.value.status, () => {
   adjustPollingSpeed()
 })
 
-onMounted(async () => {
-  // Initialize theme
+// Watch login status to start/stop polling cycle reactively
+watch(isAuthenticated, async (newVal) => {
+  if (newVal) {
+    await fetchScraperStatus()
+    const initialSpeed = scraperJobStatus.value.status === 'running' ? 1500 : 15000
+    startPolling(initialSpeed)
+  } else {
+    stopPolling()
+    activeTab.value = 'dashboard'
+  }
+}, { immediate: true })
+
+const handleLogout = () => {
+  logout()
+}
+
+onMounted(() => {
+  // Initialize theme layout class
   applyTheme()
-  
-  // Initial check of scraper status
-  await fetchScraperStatus()
-  
-  // Start polling with appropriate initial speed
-  const initialSpeed = scraperJobStatus.value.status === 'running' ? 1500 : 15000
-  startPolling(initialSpeed)
 })
 
 onUnmounted(() => {

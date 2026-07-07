@@ -7,6 +7,7 @@ import (
 
 	"priceboost-backend/internal/logger"
 
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
@@ -72,15 +73,49 @@ func InitDB() (*gorm.DB, error) {
 	logger.Info("Database connection successfully established.")
 
 	// Auto Migration for all tables
-	err = db.AutoMigrate(&Session{}, &Shop{}, &Product{}, &ProductSnapshot{}, &SearchKeyword{}, &ProductKeyword{}, &ScrapeBatch{}, &PriceRecommendation{})
+	err = db.AutoMigrate(&Session{}, &Shop{}, &Product{}, &ProductSnapshot{}, &SearchKeyword{}, &ProductKeyword{}, &ScrapeBatch{}, &PriceRecommendation{}, &User{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to run auto-migrations: %w", err)
 	}
 
 	logger.Info("Database tables auto-migrated successfully.")
 
+	// Seed default Super Admin account if not exists
+	seedSuperAdmin(db)
+
 	DB = db
 	return db, nil
+}
+
+// seedSuperAdmin seeds the initial super_admin account in the users table
+func seedSuperAdmin(db *gorm.DB) {
+	var count int64
+	// Check if any super admin exists
+	db.Model(&User{}).Where("role = ?", "super_admin").Count(&count)
+	if count == 0 {
+		logger.Info("No Super Admin found in database. Seeding default Super Admin account...")
+		
+		username := "superadmin"
+		password := "superadmin123"
+		
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+		if err != nil {
+			logger.Error(fmt.Sprintf("Failed to hash default Super Admin password: %v", err))
+			return
+		}
+		
+		superAdmin := User{
+			Username:     username,
+			PasswordHash: string(hashedPassword),
+			Role:         "super_admin",
+		}
+		
+		if err := db.Create(&superAdmin).Error; err != nil {
+			logger.Error(fmt.Sprintf("Failed to seed default Super Admin account: %v", err))
+		} else {
+			logger.Info("Default Super Admin account successfully seeded. Username: superadmin / Password: superadmin123")
+		}
+	}
 }
 
 // getEnv gets an environment variable or falls back to a default value

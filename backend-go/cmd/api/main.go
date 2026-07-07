@@ -97,22 +97,40 @@ func main() {
 	// 3. Register Routes
 	apiGroup := r.Group("/api")
 	{
-		apiGroup.POST("/session", api.UploadSessionHandler)
-		apiGroup.GET("/session", api.CheckSessionHandler)
-		apiGroup.POST("/scrape/search", api.TriggerSearchScrapeHandler)
-		apiGroup.POST("/scrape/detail", api.TriggerDetailScrapeHandler)
-		apiGroup.GET("/scrape/status", api.GetScrapeStatusHandler)
-		apiGroup.GET("/scrape/keywords", api.GetKeywordsHandler)
-		apiGroup.GET("/scrape/batches", api.GetScrapeBatchesHandler)
-		apiGroup.POST("/scrape/detail/keyword", api.TriggerDetailScrapeByKeywordHandler)
-		apiGroup.GET("/products", api.GetProductsHandler)
-		apiGroup.GET("/products/history", api.GetProductHistoryHandler)
-		apiGroup.GET("/stats", api.GetStatsHandler)
-		
-		// ML XGBoost Price Recommendation Routes
-		apiGroup.POST("/ml/optimize", api.TriggerMLOptimizeHandler)
-		apiGroup.GET("/ml/recommendations", api.GetPriceRecommendationsHandler)
-		apiGroup.GET("/ml/dataset/download", api.DownloadDatasetHandler)
+		// Public Auth Route
+		apiGroup.POST("/auth/login", api.LoginHandler)
+
+		// Protected Routes Group
+		authGroup := apiGroup.Group("")
+		authGroup.Use(api.AuthMiddleware())
+		{
+			authGroup.POST("/session", api.UploadSessionHandler)
+			authGroup.GET("/session", api.CheckSessionHandler)
+			authGroup.POST("/scrape/search", api.TriggerSearchScrapeHandler)
+			authGroup.POST("/scrape/detail", api.TriggerDetailScrapeHandler)
+			authGroup.GET("/scrape/status", api.GetScrapeStatusHandler)
+			authGroup.GET("/scrape/keywords", api.GetKeywordsHandler)
+			authGroup.GET("/scrape/batches", api.GetScrapeBatchesHandler)
+			authGroup.POST("/scrape/detail/keyword", api.TriggerDetailScrapeByKeywordHandler)
+			authGroup.GET("/products", api.GetProductsHandler)
+			authGroup.GET("/products/history", api.GetProductHistoryHandler)
+			authGroup.GET("/stats", api.GetStatsHandler)
+			
+			// ML XGBoost Price Recommendation Routes
+			authGroup.POST("/ml/optimize", api.TriggerMLOptimizeHandler)
+			authGroup.GET("/ml/recommendations", api.GetPriceRecommendationsHandler)
+			authGroup.GET("/ml/dataset/download", api.DownloadDatasetHandler)
+
+			// User Management Routes (Restricted to Super Admin & Admin)
+			userGroup := authGroup.Group("/users")
+			userGroup.Use(api.RequireRole("super_admin", "admin"))
+			{
+				userGroup.GET("", api.ListUsersHandler)
+				userGroup.POST("", api.CreateUserHandler)
+				userGroup.PUT("/:id", api.UpdateUserHandler)
+				userGroup.DELETE("/:id", api.DeleteUserHandler)
+			}
+		}
 	}
 
 	// 4. Run HTTP Server

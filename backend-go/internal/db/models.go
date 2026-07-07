@@ -154,3 +154,18 @@ type PriceRecommendation struct {
 func (PriceRecommendation) TableName() string {
 	return "price_recommendations"
 }
+
+// User represents application users with role-based access control (RBAC)
+type User struct {
+	ID           uint      `gorm:"primaryKey;autoIncrement;column:id" json:"id"`
+	Username     string    `gorm:"uniqueIndex;column:username;type:varchar(255);not null" json:"username"`
+	PasswordHash string    `gorm:"column:password_hash;type:varchar(255);not null" json:"-"`
+	Role         string    `gorm:"column:role;type:varchar(50);not null;default:'user'" json:"role"` // 'super_admin', 'admin', 'user'
+	CreatedAt    time.Time `gorm:"column:created_at;type:timestamp with time zone;default:CURRENT_TIMESTAMP" json:"created_at"`
+	UpdatedAt    time.Time `gorm:"column:updated_at;type:timestamp with time zone;default:CURRENT_TIMESTAMP" json:"updated_at"`
+}
+
+// TableName overrides the table name for User
+func (User) TableName() string {
+	return "users"
+}
