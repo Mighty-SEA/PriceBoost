@@ -140,6 +140,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .main-content {
   flex: 1;
+  min-width: 0;
   margin-left: 250px;
   padding: 40px;
   min-height: 100vh;
@@ -597,6 +598,13 @@ textarea.input-control {
   height: 16px;
 }
 
+/* Dashboard Badge Grid */
+.dashboard-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
 /* Sidebar Footer Class */
 .sidebar-footer {
   margin-top: auto;
@@ -839,9 +847,21 @@ textarea.input-control {
     display: none !important;
   }
 
+  .app-container {
+    display: block !important;
+    width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
   .main-content {
     margin-left: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
     padding: 84px 16px 24px 16px; /* Top padding clears mobile header */
+  }
+
+  .dashboard-badge-grid {
+    grid-template-columns: 1fr;
   }
 
   /* Grid columns collapse to single column */

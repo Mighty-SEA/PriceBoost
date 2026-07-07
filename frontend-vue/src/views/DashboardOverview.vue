@@ -95,7 +95,7 @@
             <p style="color: var(--text-secondary); margin: 0; line-height: 1.4;">
               Rincian status validasi kualitas data produk dari halaman detail (PDP) Tokopedia yang telah berhasil ditarik:
             </p>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="dashboard-badge-grid">
               <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.15); border-radius: 8px; padding: 12px; display: flex; flex-direction: column;">
                 <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Data Sehat (Ideal)</span>
                 <span style="font-size: 18px; font-weight: 700; color: #10b981; margin-top: 4px;">{{ totalIdeal }} / {{ totalDetailed }}</span>
