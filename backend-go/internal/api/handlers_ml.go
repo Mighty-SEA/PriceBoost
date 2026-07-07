@@ -3,7 +3,9 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"time"
 
@@ -35,8 +37,18 @@ func TriggerMLOptimizeHandler(c *gin.Context) {
 	go func(keywordID uint, keywordName string) {
 		logger.Info(fmt.Sprintf("Memulai optimasi ML XGBoost untuk keyword: %s (ID: %d)", keywordName, keywordID), nil)
 		
+		// Determine the python command dynamically based on OS
+		pythonCmd := os.Getenv("PYTHON_CMD")
+		if pythonCmd == "" {
+			if runtime.GOOS == "windows" {
+				pythonCmd = "python"
+			} else {
+				pythonCmd = "python3"
+			}
+		}
+		
 		// Attempt to execute recommend.py script
-		cmd := exec.Command("python", "ml/recommend.py", "--keyword_id", strconv.Itoa(int(keywordID)))
+		cmd := exec.Command(pythonCmd, "ml/recommend.py", "--keyword_id", strconv.Itoa(int(keywordID)))
 		output, err := cmd.CombinedOutput()
 		
 		var rec db.PriceRecommendation
