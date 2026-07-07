@@ -71,21 +71,25 @@ Proses ekstraksi data dilakukan menggunakan dua metode pendekatan:
 ### C. Variabel Penelitian: Variabel Independen (X) & Dependen (Y)
 * **Variabel Dependen ($Y$)** / Target Regresi:
   * **$Y$**: `price_shown` (Harga tertera produk di pasar dalam satuan Rupiah).
-* **Variabel Independen ($X$)** / Fitur Prediktor:
+* **Variabel Independen ($X$)** / Fitur Prediktor Aktif (12 Fitur):
   1. **$X_1$ (`condition_val`)**: Kondisi barang (Skala Biner: 1 = Baru, 0 = Bekas).
   2. **$X_2$ (`min_order`)**: Batas minimum pemesanan unit (Unit).
   3. **$X_3$ (`total_stock`)**: Jumlah stok produk yang tersedia (Unit).
-  4. **$X_4$ (`wishlist_count`)**: Jumlah pengguna yang memfavoritkan produk (Jumlah User).
-  5. **$X_5$ (`rating`)**: Rata-rata nilai rating produk (Skala 0 - 5.0).
-  6. **$X_6$ (`rating_star_5`)**: Jumlah ulasan produk bintang 5.
-  7. **$X_7$ (`rating_star_4`)**: Jumlah ulasan produk bintang 4.
-  8. **$X_8$ (`rating_star_3`)**: Jumlah ulasan produk bintang 3.
-  9. **$X_9$ (`rating_star_2`)**: Jumlah ulasan produk bintang 2.
-  10. **$X_{10}$ (`rating_star_1`)**: Jumlah ulasan produk bintang 1.
-  11. **$X_{11}$ (`total_rating_count`)**: Akumulasi total ulasan lengkap bintang 1-5 (Indikator volume transaksi penjualan).
-  12. **$X_{12}$ (`total_variants`)**: Jumlah variasi produk yang ditawarkan (Pilihan model/warna/ukuran).
-  13. **$X_{13}$ (`shop_rating`)**: Kredibilitas toko / rata-rata bintang seller (Skala 0 - 5.0).
-  14. **$X_{14}$ (`shop_reviews`)**: Reputasi toko / total ulasan toko secara keseluruhan.
+  4. **$X_4$ (`rating`)**: Rata-rata nilai rating produk (Skala 0 - 5.0).
+  5. **$X_5$ (`rating_star_5`)**: Jumlah ulasan produk bintang 5.
+  6. **$X_6$ (`rating_star_4`)**: Jumlah ulasan produk bintang 4.
+  7. **$X_7$ (`rating_star_3`)**: Jumlah ulasan produk bintang 3.
+  8. **$X_8$ (`rating_star_2`)**: Jumlah ulasan produk bintang 2.
+  9. **$X_9$ (`rating_star_1`)**: Jumlah ulasan produk bintang 1.
+  10. **$X_{10}$ (`total_rating_count`)**: Akumulasi total ulasan lengkap bintang 1-5 (Indikator volume transaksi penjualan).
+  11. **$X_{11}$ (`total_variants`)**: Jumlah variasi produk yang ditawarkan (Pilihan model/warna/ukuran).
+  12. **$X_{12}$ (`shop_reviews`)**: Reputasi toko / total ulasan toko secara keseluruhan (Indikator volume transaksi seller).
+
+> [!NOTE]
+> **Catatan Pengecualian Variabel (Academic Note)**:
+> Variabel jumlah wishlist (`wishlist_count`) dan rata-rata rating toko (`shop_rating`) dikumpulkan di database untuk keperluan kelengkapan data primer. Namun, **keduanya dikecualikan dari fitur prediktor model XGBoost** karena alasan berikut:
+> 1. **`wishlist_count`**: Ketersediaan data di halaman Tokopedia sangat tidak konsisten (banyak disembunyikan oleh sistem Tokopedia untuk produk tertentu), sehingga berisiko tinggi merusak data latih dengan banyak nilai kosong (*sparse data*).
+> 2. **`shop_rating`**: Memiliki tingkat variansi (*variance*) yang terlalu rendah (hampir seluruh merchant aktif Tokopedia terkonsentrasi di nilai 4.7 s/d 4.9), sehingga kurang memberikan nilai bobot informasi yang berarti bagi model XGBoost dalam memproyeksikan harga pasar produk.
 
 ---
 
@@ -440,7 +444,7 @@ Untuk memverifikasi tier harga ekonomis (P25), optimal (P50), dan premium (P75):
 ### Langkah 3: Uji Regresi Linear Variabel Independen
 1. Klik menu **Analyze** $\rightarrow$ **Regression** $\rightarrow$ **Linear**.
 2. Masukkan variabel `price_shown` ke kotak *Dependent*.
-3. Masukkan variabel ulasan (`total_rating_count`), wishlist (`wishlist_count`), dan stok (`total_stock`) ke kotak *Independent(s)*.
+3. Masukkan variabel volume ulasan (`total_rating_count`), jumlah varian (`total_variants`), dan stok (`total_stock`) ke kotak *Independent(s)*.
 4. Klik **OK**. SPSS akan menghitung tabel koefisien, nilai R-Square (R²), serta tingkat signifikansi pengaruh fitur prediktor terhadap harga jual.
 
 ---
