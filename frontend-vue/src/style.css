@@ -618,6 +618,64 @@ textarea.input-control {
   text-overflow: ellipsis;
 }
 
+/* Sidebar User Profile Card */
+.sidebar-user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  margin-top: auto;
+  margin-bottom: 6px;
+  min-width: 0;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+.avatar-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--color-accent);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px var(--color-accent-glow);
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.username-text {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.role-text {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+  line-height: 1;
+}
+
 /* ==========================================================================
    SIDEBAR COLLAPSED & MOBILE RESPONSIVE STYLES
    ========================================================================== */
@@ -632,8 +690,16 @@ textarea.input-control {
 .sidebar.collapsed .menu-item span,
 .sidebar.collapsed .theme-toggle-btn span,
 .sidebar.collapsed .logout-btn span,
-.sidebar.collapsed .sidebar-footer {
+.sidebar.collapsed .sidebar-footer,
+.sidebar.collapsed .sidebar-user-card .user-details {
   display: none;
+}
+
+.sidebar.collapsed .sidebar-user-card {
+  padding: 10px 0;
+  justify-content: center;
+  background-color: transparent;
+  border-color: transparent;
 }
 
 .sidebar.collapsed .sidebar-logo {
@@ -659,7 +725,8 @@ textarea.input-control {
 /* CSS Tooltip for Collapsed Sidebar Items */
 .sidebar.collapsed .menu-item[title]:hover::after,
 .sidebar.collapsed .theme-toggle-btn[title]:hover::after,
-.sidebar.collapsed .logout-btn[title]:hover::after {
+.sidebar.collapsed .logout-btn[title]:hover::after,
+.sidebar.collapsed .sidebar-user-card[title]:hover::after {
   content: attr(title);
   position: absolute;
   left: 82px;
@@ -825,8 +892,15 @@ textarea.input-control {
   .sidebar.collapsed .menu-item span,
   .sidebar.collapsed .theme-toggle-btn span,
   .sidebar.collapsed .logout-btn span,
-  .sidebar.collapsed .sidebar-footer {
+  .sidebar.collapsed .sidebar-footer,
+  .sidebar.collapsed .sidebar-user-card .user-details {
     display: inline-block;
+  }
+  .sidebar.collapsed .sidebar-user-card {
+    padding: 10px 12px;
+    justify-content: flex-start;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
   }
   .sidebar.collapsed .sidebar-logo {
     justify-content: flex-start;

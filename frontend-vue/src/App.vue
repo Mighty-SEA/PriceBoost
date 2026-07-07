@@ -146,6 +146,20 @@
         </button>
       </div>
 
+      <!-- User Profile Card -->
+      <div 
+        class="sidebar-user-card" 
+        :title="isSidebarCollapsed ? `${username} (${formatRole(role)})` : ''"
+      >
+        <div class="avatar-circle">
+          {{ currentUsernameChar }}
+        </div>
+        <div class="user-details">
+          <div class="username-text">{{ username }}</div>
+          <div class="role-text">{{ formatRole(role) }}</div>
+        </div>
+      </div>
+
       <!-- Logout Button -->
       <div style="margin-top: 10px;">
         <button class="logout-btn" @click="handleLogout" :title="isSidebarCollapsed ? 'Keluar (Logout)' : ''">
@@ -247,7 +261,22 @@ import PriceRecommendations from './views/PriceRecommendations.vue'
 import UserManagement from './views/UserManagement.vue'
 import LoginView from './views/LoginView.vue'
 
-const { isAuthenticated, canManageUsers, logout } = useAuth()
+const { isAuthenticated, username, role, canManageUsers, logout } = useAuth()
+
+// Computed username char and format helper for user profile card
+const currentUsernameChar = computed(() => {
+  const name = username.value || 'U'
+  return name.charAt(0).toUpperCase()
+})
+
+const formatRole = (roleVal) => {
+  switch (roleVal) {
+    case 'super_admin': return 'Super Admin'
+    case 'admin': return 'Admin'
+    case 'user': return 'User'
+    default: return roleVal || 'Guest'
+  }
+}
 
 // Collapsible Sidebar & Mobile Menu State
 const isSidebarCollapsed = ref(localStorage.getItem('sidebarCollapsed') === 'true')

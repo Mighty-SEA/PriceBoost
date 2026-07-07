@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 
+	"priceboost-backend/internal/db"
+
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -57,12 +59,17 @@ func AuthMiddleware() gin.HandlerFunc {
 			}
 		}
 
-		username, _ := claims["username"].(string)
-		role, _ := claims["role"].(string)
+		// Verify that the user still exists in the database and fetch latest role/username
+		var dbUser db.User
+		if err := db.DB.Select("username, role").Where("id = ?", userID).First(&dbUser).Error; err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Pengguna tidak terdaftar atau telah dinonaktifkan."})
+			c.Abort()
+			return
+		}
 
 		c.Set("user_id", userID)
-		c.Set("username", username)
-		c.Set("role", role)
+		c.Set("username", dbUser.Username)
+		c.Set("role", dbUser.Role)
 
 		c.Next()
 	}

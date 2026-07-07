@@ -165,10 +165,18 @@ PriceBoost/
 
 ## 6. SKEMA DATABASE & HUBUNGAN RELASI (POSTGRESQL SCHEMA)
 
-PriceBoost menggunakan database relasional PostgreSQL dengan 7 tabel utama yang dikelola oleh GORM:
+PriceBoost menggunakan database relasional PostgreSQL dengan 8 tabel utama yang dikelola oleh GORM:
 
 ```mermaid
 erDiagram
+    USERS {
+        integer id PK
+        varchar username UK
+        varchar password_hash
+        varchar role
+        timestamp created_at
+        timestamp updated_at
+    }
     SESSIONS {
         varchar key PK
         jsonb cookies
@@ -316,6 +324,15 @@ Menyimpan hasil perhitungan optimasi harga AI per kata kunci pencarian.
 * `confidence_score` (NUMERIC): Koefisien determinasi R² dalam persentase (10% - 99%).
 * `log_output` (TEXT): Log jejak konsol keluaran evaluasi ML Python.
 
+### F. Tabel `users`
+Menyimpan data akun pengguna sistem untuk mekanisme autentikasi dan otorisasi hak akses (RBAC).
+* `id` (SERIAL, PK): Identitas pengguna unik.
+* `username` (VARCHAR, UK): Nama pengguna unik untuk kredensial login.
+* `password_hash` (VARCHAR): Hash password terenkripsi menggunakan algoritma bcrypt.
+* `role` (VARCHAR): Peran pengguna dalam sistem (`'super_admin'`, `'admin'`, atau `'user'`).
+* `created_at` (TIMESTAMP): Waktu akun pertama kali didaftarkan.
+* `updated_at` (TIMESTAMP): Waktu data akun terakhir kali diperbarui.
+
 ---
 
 ## 7. PIPELINE MACHINE LEARNING MODULAR & TEORI XGBOOST
@@ -381,18 +398,23 @@ Sebuah halaman produk sepatu memiliki 3 varian di Tokopedia:
 
 Berikut adalah daftar endpoints REST API yang diekspos oleh server backend Go:
 
-| HTTP Method | Endpoint | Fungsi Deskripsi |
-| :--- | :--- | :--- |
-| `GET` | `/api/stats` | Mengambil statistik global (total produk, ulasan, dll). |
-| `GET` | `/api/session` | Mengecek status dan mengambil cookie Tokopedia aktif. |
-| `POST` | `/api/session` | Mengunggah session cookie baru dari browser. |
-| `POST` | `/api/scrape/search` | Memicu scraping halaman pencarian Tokopedia (Simulasi GraphQL). |
-| `POST` | `/api/scrape/detail/keyword` | Memicu background scraper ulasan produk detail per keyword. |
-| `GET` | `/api/scrape/status` | Mengecek status proses background scraping yang sedang berjalan. |
-| `GET` | `/api/scrape/keywords` | Mengambil list keyword terdaftar beserta progress detail PDP. |
-| `GET` | `/api/products` | Mengambil daftar produk (mendukung query filter `keyword_id`). |
-| `POST` | `/api/ml/optimize` | Memicu proses training AI XGBoost per keyword. |
-| `GET` | `/api/ml/dataset/download` | Mengunduh dataset produk format CSV yang siap diimpor ke SPSS. |
+| HTTP Method | Endpoint | Fungsi Deskripsi | Auth Required |
+| :--- | :--- | :--- | :---: |
+| `POST` | `/api/auth/login` | Autentikasi kredensial pengguna & pemberian token JWT. | Tidak |
+| `GET` | `/api/stats` | Mengambil statistik global (total produk, ulasan, dll). | Ya |
+| `GET` | `/api/session` | Mengecek status dan mengambil cookie Tokopedia aktif. | Ya |
+| `POST` | `/api/session` | Mengunggah session cookie baru dari browser. | Ya |
+| `POST` | `/api/scrape/search` | Memicu scraping halaman pencarian Tokopedia (GraphQL). | Ya |
+| `POST` | `/api/scrape/detail/keyword` | Memicu background scraper ulasan detail PDP per keyword. | Ya |
+| `GET` | `/api/scrape/status` | Mengecek status proses background scraping yang sedang berjalan. | Ya |
+| `GET` | `/api/scrape/keywords` | Mengambil list keyword terdaftar beserta progress detail PDP. | Ya |
+| `GET` | `/api/products` | Mengambil daftar produk (mendukung filter `keyword_id`). | Ya |
+| `POST` | `/api/ml/optimize` | Memicu proses training AI XGBoost per keyword. | Ya |
+| `GET` | `/api/ml/dataset/download` | Mengunduh dataset produk format CSV untuk SPSS/Excel. | Ya |
+| `GET` | `/api/users` | Mengambil daftar seluruh akun terdaftar (Khusus Admin/Super Admin). | Ya (RBAC) |
+| `POST` | `/api/users` | Mendaftarkan akun pengguna baru (Khusus Admin/Super Admin). | Ya (RBAC) |
+| `PUT` | `/api/users/:id` | Mengubah username, password, atau role pengguna (Khusus Admin/Super Admin). | Ya (RBAC) |
+| `DELETE` | `/api/users/:id` | Menghapus akun pengguna dari database (Khusus Admin/Super Admin). | Ya (RBAC) |
 
 ---
 
@@ -420,6 +442,59 @@ Untuk memverifikasi tier harga ekonomis (P25), optimal (P50), dan premium (P75):
 2. Masukkan variabel `price_shown` ke kotak *Dependent*.
 3. Masukkan variabel ulasan (`total_rating_count`), wishlist (`wishlist_count`), dan stok (`total_stock`) ke kotak *Independent(s)*.
 4. Klik **OK**. SPSS akan menghitung tabel koefisien, nilai R-Square (R²), serta tingkat signifikansi pengaruh fitur prediktor terhadap harga jual.
+
+---
+
+## 10. SISTEM KEAMANAN: AUTENTIKASI JWT & OTORISASI PERAN (RBAC)
+
+Sistem PriceBoost dilengkapi dengan infrastruktur keamanan yang kokoh menggunakan **Stateless JWT (JSON Web Token)** untuk otentikasi sesi dan **Otorisasi Berbasis Peran (RBAC - Role-Based Access Control)** untuk mengatur batas wewenang pengguna.
+
+### A. Alur Otentikasi Sesi (JWT)
+1. **Hashing Password**: Sistem tidak pernah menyimpan password dalam bentuk teks mentah. Enkripsi satu arah dilakukan menggunakan algoritma **bcrypt** dengan cost default saat pembuatan akun.
+2. **Login & Signature**: Endpoint `/api/auth/login` memvalidasi username dan mencocokkan password hash. Jika cocok, backend akan menandatangani (*sign*) sebuah JWT token menggunakan algoritma **HMAC-SHA256** dengan secret key yang diatur melalui variabel lingkungan `JWT_SECRET`.
+3. **Payload Token**: Token JWT menyimpan klaim pengguna berisi:
+   * `user_id`: Identitas unik basis data pengguna.
+   * `username`: Nama pengguna aktif.
+   * `role`: Hak akses peran pengguna.
+   * `exp`: Masa kedaluwarsa sesi (ditetapkan selama 24 jam).
+
+### B. Cara Kerja Middleware Keamanan Backend
+Setiap request ke endpoint API yang terproteksi disaring oleh Gin Middleware:
+1. **AuthMiddleware**:
+   * Membaca header `Authorization: Bearer <token>`.
+   * Melakukan verifikasi tanda tangan (*signature check*) JWT.
+   * **Verifikasi Database Konsisten (Instant Revocation)**: Middleware melakukan query pencarian cepat (`Indexed Primary Key Lookup`) ke tabel `users` berdasarkan `user_id`. Jika pengguna telah dihapus atau diblokir oleh admin, request langsung dibatalkan (*abort*) dengan kode status HTTP `401 Unauthorized`. Langkah ini memastikan akun yang telah dinonaktifkan tidak dapat menyalahgunakan token lama mereka.
+   * **Sinkronisasi Peran Dinamis**: Peran pengguna diambil langsung dari database terupdate pada setiap request. Jika peran diturunkan/dinaikkan, perubahan hak akses langsung berlaku instan tanpa perlu memaksa pengguna melakukan login ulang.
+2. **RequireRole**:
+   * Melakukan validasi apakah peran (`role`) pengguna yang melekat pada konteks request diizinkan untuk memicu endpoint tersebut. Jika tidak diizinkan, backend mengembalikan status HTTP `403 Forbidden`.
+
+### C. Matriks Matrik Otorisasi (RBAC Matrix)
+Sistem membedakan batasan operasional menjadi tiga peran pengguna:
+* **Super Admin**: Hak akses mutlak. Satu-satunya peran yang berwenang melakukan CRUD akun pengguna bertipe peran `admin` dan `user`. Akun Super Admin default (`superadmin`) dilindungi oleh sistem agar tidak dapat dihapus secara tidak sengaja oleh siapa pun.
+* **Admin**: Hak akses parsial. Diperbolehkan mengelola akun pengguna bertipe peran `user` biasa saja. Form dan kontrol API dibatasi sehingga Admin tidak dapat membuat Admin baru atau memodifikasi data Super Admin.
+* **User Biasa**: Hak akses baca-operasional. Diizinkan melihat dashboard statistik, memicu scraper crawler, melatih ML XGBoost, dan mengekspor dataset CSV. Namun, menu **Manajemen User** disembunyikan sepenuhnya dari antarmuka mereka, dan request API CRUD User akan langsung ditolak oleh middleware backend.
+
+---
+
+## 11. DESAIN RESPONSIF & INTERAKSI PREMIUM SIDEBAR
+
+Antarmuka frontend PriceBoost dirancang mengikuti standar estetika modern (minimalis glassmorphism) dengan dukungan penuh untuk berbagai ukuran layar perangkat, mulai dari Desktop, Tablet, hingga Mobile Phone.
+
+### A. Sidebar Collapsible & Tooltip Melayang (Desktop / Tablet)
+* **Logika Ciut (Collapse)**: Pengguna dapat menciutkan sidebar dari lebar penuh `250px` menjadi `72px` dengan mengklik tombol chevron di kiri bawah. Transisi lebar menggunakan kurva akselerasi `cubic-bezier(0.4, 0, 0.2, 1)` untuk menghasilkan pergerakan visual yang halus.
+* **Persistensi Pilihan**: Status sidebar disimpan di dalam `localStorage`. Saat halaman di-refresh, antarmuka tetap konsisten pada mode collapsible yang dipilih sebelumnya.
+* **Balon Tooltip Reaktif**: Karena teks label menu disembunyikan pada mode ciut, ditambahkan pseudo-element CSS `[title]:hover::after` yang secara dinamis memproyeksikan balon tooltip melayang di sisi kanan ikon menu saat di-hover.
+* **Auto-Collapse Tablet (Lebar Layar 769px - 1024px)**: Melalui media query `@media`, tata letak sidebar otomatis menciut ke `72px` pada tablet agar visualisasi diagram statistik di layar utama tidak terpotong.
+
+### B. Mobile Drawer Menu & Perbaikan Layout Overflow (Lebar Layar <= 768px)
+* **Mobile Top Header Fixed**: Di layar HP, sidebar ditiadakan dari tata letak grid samping dan diganti dengan `.mobile-header` (tinggi `60px`) yang menempel tetap di atas layar, berisi tombol menu Hamburger dan logo brand.
+* **Sliding Drawer & Overlay**: Mengklik tombol Hamburger akan meluncurkan menu sidebar dari sisi kiri (`left: -250px` ke `transform: translateX(250px)`). Lapisan overlay semi-transparan gelap kabur (`backdrop-filter: blur(4px)`) ditampilkan di belakang drawer. Mengklik area overlay ini akan langsung menutup laci menu.
+* **Auto-Close on Click**: Ketika item menu diklik di HP, laci menu otomatis menutup seketika sesaat sebelum tab halaman dimuat ulang.
+* **Penanganan Masalah Konten Terpotong (Layout Overflow Fix)**:
+  * *Masalah*: Elemen flex-item (seperti grafik charts atau tabel detail PDP yang memiliki lebar absolut 1500px) secara default tidak dapat menciut di bawah lebar intrinsiknya (`min-width: auto`), menyebabkan halaman melebar secara horizontal melewati batas layar HP.
+  * *Solusi*: Menambahkan `min-width: 0` pada kontainer utama `.main-content` dan mengubah `.app-container` di mobile menjadi `display: block !important`. Hal ini membatasi kontainer utama tepat 100% dari lebar layar HP.
+  * *Scroll Tabel Lokal*: Tabel lebar tidak akan mendorong kontainer keluar dari layar; melainkan tabel tersebut mengaktifkan fitur geser lokal (`overflow-x: auto`) di dalam kontainer kartu tabelnya sendiri, menjaga layout halaman utama tetap kokoh dan pas di tengah.
+  * *Relokasi Banner Scraper*: Progress drawer scraping diubah posisinya melayang di bagian bawah layar HP agar mudah dijangkau oleh jempol pengguna.
 
 ---
 *Dokumen ini merupakan panduan resmi struktur sistem aplikasi PriceBoost dan diperbarui secara berkala sesuai dengan versi rilis kode program terbaru.*
