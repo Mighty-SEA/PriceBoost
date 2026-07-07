@@ -61,6 +61,7 @@
           <template #header-icon>🏷️</template>
           <div style="height: 300px; display: flex; align-items: center; justify-content: center;">
             <apexchart 
+              :key="theme"
               type="donut" 
               width="380" 
               :options="categoryChartOptions" 
@@ -74,6 +75,7 @@
           <template #header-icon>📍</template>
           <div style="height: 300px; display: flex; align-items: center; justify-content: center;">
             <apexchart 
+              :key="theme"
               type="bar" 
               width="100%"
               height="280" 
