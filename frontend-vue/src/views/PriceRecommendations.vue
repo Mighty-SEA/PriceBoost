@@ -142,7 +142,7 @@
                 
                 <div 
                   v-if="expandedNormIds.includes(kw.id)" 
-                  style="background: var(--bg-main); border: 1px solid var(--border-color); border-top: none; border-radius: 0 0 6px 6px; padding: 15px;"
+                  style="background: var(--bg-main); border: 1px solid var(--border-color); border-top: none; border-radius: 0 0 6px 6px; padding: 15px; overflow-x: auto;"
                 >
                   <!-- Ringkasan Penyaringan Data -->
                   <div style="display: flex; gap: 15px; font-size: 11px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--text-secondary);">
@@ -571,6 +571,13 @@ onBeforeUnmount(() => {
 @media (max-width: 768px) {
   .price-rec-columns {
     flex-direction: column;
+    gap: 16px;
+  }
+  .keyword-opt-card {
+    padding: 16px !important;
+  }
+  .keyword-opt-card.is-expanded {
+    grid-column: span 1 !important;
   }
 }
 </style>
