@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -176,18 +177,31 @@ func logScrape(msg string, fields map[string]interface{}) {
 
 // GetIPv4OnlyClient creates an http.Client that forces TCP connections to use IPv4 only,
 // which prevents timeouts on cloud servers with broken/slow IPv6 configurations.
+// It also optionally routes traffic through a proxy if PROXY_URL is set in .env.
 func GetIPv4OnlyClient() *http.Client {
 	dialer := &net.Dialer{
 		Timeout:   30 * time.Second,
 		KeepAlive: 30 * time.Second,
 	}
-	return &http.Client{
-		Timeout: 30 * time.Second,
-		Transport: &http.Transport{
-			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-				return dialer.DialContext(ctx, "tcp4", addr)
-			},
+
+	transport := &http.Transport{
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			return dialer.DialContext(ctx, "tcp4", addr)
 		},
+	}
+
+	// Support routing requests through an outbound proxy (e.g. proxy residential/rotating)
+	proxyURLStr := os.Getenv("PROXY_URL")
+	if proxyURLStr != "" {
+		proxyURL, err := url.Parse(proxyURLStr)
+		if err == nil {
+			transport.Proxy = http.ProxyURL(proxyURL)
+		}
+	}
+
+	return &http.Client{
+		Timeout:   30 * time.Second,
+		Transport: transport,
 	}
 }
 
