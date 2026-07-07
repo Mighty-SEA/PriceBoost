@@ -112,7 +112,7 @@ Untuk memenuhi kepatuhan etika penelitian ilmiah dan menjaga privasi pihak ketig
 * **Vue.js 3 & Vite**: Framework SPA (Single Page Application) dan build tool cepat.
 * **Axios**: HTTP Client untuk melakukan request ke API backend Go.
 * **ApexCharts**: Visualisasi grafik distribusi data harga pasar.
-* **CSS Custom Design System**: Desain antarmuka premium bertema gelap (*dark mode*) dengan grid fleksibel.
+* **CSS Custom Design System**: Desain antarmuka premium dengan sistem dual-tema (Tema Gelap/Dark Mode & Tema Terang/White Mode) berbasis variabel CSS dengan grid fleksibel.
 
 ### C. Machine Learning Engine (Python)
 * **pandas & numpy**: Manipulasi struktur data matriks dan kalkulasi statistik.
@@ -164,7 +164,7 @@ PriceBoost/
 │   │   │   └── ScraperControl.vue     # Kontrol Scraping & Live Cookie Editor
 │   │   ├── App.vue              # Main Layout & Sidebar Navigation
 │   │   ├── main.js
-│   │   └── style.css            # Desain System, Variable CSS & Tema Gelap
+│   │   └── style.css            # Desain System, Variable CSS, Tema Terang & Gelap
 │   ├── package.json
 │   └── vite.config.js
 │
@@ -506,6 +506,12 @@ Antarmuka frontend PriceBoost dirancang mengikuti standar estetika modern (minim
   * *Solusi*: Menambahkan `min-width: 0` pada kontainer utama `.main-content` dan mengubah `.app-container` di mobile menjadi `display: block !important`. Hal ini membatasi kontainer utama tepat 100% dari lebar layar HP.
   * *Scroll Tabel Lokal*: Tabel lebar tidak akan mendorong kontainer keluar dari layar; melainkan tabel tersebut mengaktifkan fitur geser lokal (`overflow-x: auto`) di dalam kontainer kartu tabelnya sendiri, menjaga layout halaman utama tetap kokoh dan pas di tengah.
   * *Relokasi Banner Scraper*: Progress drawer scraping diubah posisinya melayang di bagian bawah layar HP agar mudah dijangkau oleh jempol pengguna.
+
+### C. Sistem Dual-Tema Premium (Dark Mode & White Mode)
+* **Toggle Sesi**: Pengguna dapat berpindah secara instan antara **Tema Gelap (Dark Mode)** dan **Tema Terang (White Mode)** melalui tombol sakelar khusus di bagian bawah sidebar.
+* **Transisi CSS Mulus**: Seluruh variabel warna desain (`--bg-main`, `--bg-card`, `--border-color`, `--text-primary`, dll.) beralih secara mulus menggunakan transisi CSS `transition: background-color 0.3s ease, color 0.3s ease` untuk mencegah efek kilatan cahaya tajam (*flashbang effect*) yang tidak nyaman bagi mata.
+* **Reaktivitas Grafik ApexCharts**: Desain grafik diagram secara dinamis merespons tema yang aktif. Pilihan palet warna, garis kisi (*grid lines*), label sumbu X/Y, legenda, dan tooltip visual pada grafik otomatis berganti warna agar kontras keterbacaan grafik tetap optimal di kedua mode tema.
+* **Persistensi Variabel**: Pilihan tema disimpan secara lokal di `localStorage`. Sistem akan memuat preferensi tema yang dipilih secara otomatis pada kunjungan berikutnya.
 
 ---
 *Dokumen ini merupakan panduan resmi struktur sistem aplikasi PriceBoost dan diperbarui secara berkala sesuai dengan versi rilis kode program terbaru.*
