@@ -1,0 +1,112 @@
+<USER_REQUEST>
+bagus hehe, sekarang sekarang buatkan file python lagi untuk dapatkan seluruh kontent yang ada di detail produk (yang ada di csv), berikut contoh yang saya tangkap dengan http tools apakah sudah sesuai atau ada yang kurang?
+[
+  {
+    "data": {
+      "pdpMainInfo": {
+        "data": {
+          "wishlistCount": "1",
+          "shopFinishRate": {
+            "finishRate": "",
+            "__typename": "pdpShopFinishRate"
+          },
+          "shopInfo": {
+            "shopTier": 1,
+            "badgeURL": "",
+            "closedInfo": {
+              "closedNote": "",
+              "reason": "",
+              "detail": {
+                "openDate": "0",
+                "__typename": "pdpClosedDetail"
+              },
+              "__typename": "pdpClosedInfoData"
+            },
+            "isOpen": 0,
+            "favoriteData": {
+              "totalFavorite": "0",
+              "alreadyFavorited": 0,
+              "__typename": "pdpFavData"
+            },
+            "activeProduct": "0",
+            "createInfo": {
+              "epochShopCreated": "1627905407",
+              "__typename": "pdpCreatedData"
+            },
+            "shopAssets": {
+              "avatar": "https://images.tokopedia.net/img/cache/215-square/aphluv/1997/1/1/585bc3c692e74c10a6e0cc69c776fc8e~.image",
+              "__typename": "pdpImageData"
+            },
+            "shopCore": {
+              "domain": "top-star",
+              "shopID": "611423",
+              "name": "Top Star Raja Seragam",
+              "shopScore": 0,
+              "url": "https://www.tokopedia.com/top-star?product_id=103169179244&source=pdp",
+              "ownerID": "5137503",
+              "__typename": "pdpShopInfoData"
+            },
+            "shopLastActive": "1779972895",
+            "location": "Kota Administrasi Jakarta Utara",
+            "statusInfo": {
+              "statusMessage": "",
+              "shopStatus": 1,
+              "isIdle": false,
+              "__typename": "pdpStatusData"
+            },
+            "isAllo
+<truncated 45215 bytes>
+                "show_recommendation": true,
+                    "__typename": "pdpDataRedirectionButton"
+                  }
+                ],
+                "unavailable_buttons": [
+                  "byme"
+                ],
+                "__typename": "pdpDataRedirectionData"
+              },
+              {
+                "product_id": "103169179264",
+                "config_name": "occ",
+                "hide_floating_button": false,
+                "available_buttons": [
+                  {
+                    "text": "Beli Langsung",
+                    "color": "secondary_green",
+                    "cart_type": "occ",
+                    "onboarding_message": "",
+                    "show_recommendation": false,
+                    "__typename": "pdpDataRedirectionButton"
+                  },
+                  {
+                    "text": "+ Keranjang",
+                    "color": "primary_green",
+                    "cart_type": "normal",
+                    "onboarding_message": "",
+                    "show_recommendation": true,
+                    "__typename": "pdpDataRedirectionButton"
+                  }
+                ],
+                "unavailable_buttons": [
+                  "byme"
+                ],
+                "__typename": "pdpDataRedirectionData"
+              },
+              {
+                "product_id": "103169179265",
+                "config_name": "occ",
+                "hide_floating_button": false,
+                "available_buttons": [
+                  {
+                    "text": "Beli Langsung",
+                    "color": "secondary_green",
+                    "cart_type": "occ",
+                    "onboarding_message": "",
+                    "show_recommendation": false,
+                    "__typename": "pdpDataRedirectionButton"
+                  },
+                  {
+                    "text": "
+<truncated 93788 bytes>
+
+NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.

@@ -1,0 +1,24 @@
+{
+  "headers": {
+    "User-Agent": "PASTE_USER_AGENT_HERE",
+    "Accept": "*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Content-Type": "application/json",
+    "Origin": "https://www.tokopedia.com",
+    "Referer": "https://www.tokopedia.com/search?st=product&q=laptop",
+    "Cookie": "PASTE_FULL_COOKIE_STRING_HERE",
+    "X-Tkpd-UserId": "0",
+    "X-Device": "desktop",
+    "X-Source": "tokopedia-lite",
+    "X-Version": "1"
+  },
+  "payload": [
+    {
+      "operationName": "SearchProductQueryV4",
+      "variables": {
+        "params": "q=laptop&page=1&rows=60&source=search&st=product"
+      },
+      "query": "query SearchProductQueryV4($params: String!) { ace_search_product_v4(params: $params) { products { id name price imageUrl url rating countReview } } }"
+    }
+  ]
+}

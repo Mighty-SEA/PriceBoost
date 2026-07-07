@@ -1,0 +1,320 @@
+<template>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <span class="logo-dot"></span> PriceBoost
+      </div>
+
+      <ul class="sidebar-menu">
+        <!-- 1. Dashboard Overview -->
+        <li 
+          :class="['menu-item', activeTab === 'dashboard' ? 'active' : '']"
+          @click="activeTab = 'dashboard'"
+        >
+          Dashboard
+        </li>
+
+
+        <!-- 3. Scraper Control -->
+        <li 
+          :class="['menu-item', activeTab === 'scraper' ? 'active' : '']"
+          @click="activeTab = 'scraper'"
+        >
+          Kontrol Scraper
+        </li>
+
+
+
+        <!-- 5. AI Recommendations -->
+        <li 
+          :class="['menu-item', activeTab === 'recommendations' ? 'active' : '']"
+          @click="activeTab = 'recommendations'"
+        >
+          Rekomendasi AI
+        </li>
+      </ul>
+
+      <!-- Footer Info -->
+      <div style="margin-top: auto; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 15px; line-height: 1.4;">
+        PriceBoost Client v1.0.0<br />
+        Backend Go: Port 8080
+      </div>
+    </aside>
+
+    <!-- Main Content Panel -->
+    <main class="main-content">
+      <!-- Floating Background Scraper Progress Drawer -->
+      <div 
+        v-if="scraperJobStatus.status === 'running'" 
+        class="floating-scraper-banner"
+        :class="{ expanded: isExpanded }"
+      >
+        <div class="banner-header" @click="isExpanded = !isExpanded" style="display: flex; justify-content: space-between; align-items: center; gap: 15px; width: 100%;">
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+            <div class="spinner" style="width: 14px; height: 14px; border-width: 2px; flex-shrink: 0;"></div>
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-weight: 700; font-size: 13px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                Scraping di Background...
+              </div>
+              <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                {{ scraperJobStatus.keyword ? `Mencari: "${scraperJobStatus.keyword}"` : `Memproses detail: ${scraperJobStatus.current_name || 'Menghubungkan...'}` }}
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0; white-space: nowrap;">
+            <span class="font-mono" style="font-size: 12px; font-weight: 700; color: var(--color-accent); white-space: nowrap;">
+              {{ scraperJobStatus.current }} / {{ scraperJobStatus.total }}
+            </span>
+            <button class="expand-btn" style="white-space: nowrap;">
+              {{ isExpanded ? 'Close Logs' : 'Open Logs' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" :style="{ width: progressPercentage + '%' }"></div>
+        </div>
+
+        <!-- Expandable Log Terminal -->
+        <div v-if="isExpanded" class="console-logs-terminal">
+          <div v-if="scraperJobStatus.logs.length === 0" style="color: var(--text-muted); font-style: italic;">
+            Menunggu baris log dari backend...
+          </div>
+          <div v-for="(log, i) in scraperJobStatus.logs" :key="i" class="log-line">
+            {{ log }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification when Scraper Finished -->
+      <div v-if="showFinishedBanner" class="floating-finished-toast" :class="finishedStatus">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div>
+            <div style="font-weight: 700; font-size: 13px;">
+              {{ finishedStatus === 'completed' ? 'Scraping Selesai!' : 'Scraping Gagal!' }}
+            </div>
+            <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;">
+              {{ finishedStatus === 'completed' ? 'Seluruh detail produk berhasil diperbarui.' : scraperJobStatus.error_message || 'Terjadi gangguan koneksi.' }}
+            </div>
+          </div>
+        </div>
+        <button class="toast-close-btn" @click="showFinishedBanner = false">&times;</button>
+      </div>
+
+      <div class="fade-in">
+        <DashboardOverview v-if="activeTab === 'dashboard'" />
+        <ScraperControl v-else-if="activeTab === 'scraper'" />
+        <PriceRecommendations v-else-if="activeTab === 'recommendations'" />
+      </div>
+    </main>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { usePriceBoost } from './composables/usePriceBoost'
+import DashboardOverview from './views/DashboardOverview.vue'
+import ScraperControl from './views/ScraperControl.vue'
+import PriceRecommendations from './views/PriceRecommendations.vue'
+
+// Tab switcher state
+const activeTab = ref('dashboard')
+
+const { scraperJobStatus, fetchScraperStatus, fetchProducts, fetchKeywords, fetchPendingProducts } = usePriceBoost()
+
+const isExpanded = ref(false)
+const showFinishedBanner = ref(false)
+const finishedStatus = ref('')
+
+// Compute progress percentage
+const progressPercentage = computed(() => {
+  const total = scraperJobStatus.value.total
+  if (total === 0) return 0
+  return (scraperJobStatus.value.current / total) * 100
+})
+
+let pollInterval = null
+
+onMounted(() => {
+  // Start background status polling
+  fetchScraperStatus()
+  pollInterval = setInterval(async () => {
+    const oldStatus = scraperJobStatus.value.status
+    await fetchScraperStatus()
+    const newStatus = scraperJobStatus.value.status
+
+    // Trigger toast notification when transition from running -> completed or failed
+    if (oldStatus === 'running' && (newStatus === 'completed' || newStatus === 'failed')) {
+      finishedStatus.value = newStatus
+      showFinishedBanner.value = true
+      isExpanded.value = false
+      
+      // Re-fetch products, keywords, and pending products locally
+      fetchProducts()
+      fetchKeywords()
+      fetchPendingProducts()
+      
+      // Auto hide banner after 6 seconds
+      setTimeout(() => {
+        showFinishedBanner.value = false
+      }, 6000)
+    }
+  }, 1500)
+})
+
+onUnmounted(() => {
+  if (pollInterval) clearInterval(pollInterval)
+})
+</script>
+
+<style>
+/* Smooth fade-in animation for tab transitions */
+.fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Floating Scraper Progress Drawer */
+.floating-scraper-banner {
+  position: fixed;
+  top: 20px;
+  right: 40px;
+  width: 420px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  overflow: hidden;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.floating-scraper-banner:hover {
+  border-color: var(--border-color-hover);
+}
+
+.banner-header {
+  padding: 14px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.expand-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.expand-btn:hover {
+  color: var(--text-primary);
+}
+
+/* Progress bar inside banner */
+.progress-bar-container {
+  width: 100%;
+  height: 3px;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background-color: var(--color-accent);
+  transition: width 0.3s ease;
+}
+
+/* Console logs terminal style */
+.console-logs-terminal {
+  background-color: #0c0c0e;
+  border-top: 1px solid var(--border-color);
+  padding: 14px 18px;
+  max-height: 160px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #a1a1aa;
+}
+
+.log-line {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+  padding: 3px 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.log-line:last-child {
+  border-bottom: none;
+}
+
+/* Floating success/error toast */
+.floating-finished-toast {
+  position: fixed;
+  top: 20px;
+  right: 40px;
+  width: 420px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  animation: slideInFromRight 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.floating-finished-toast.completed {
+  background-color: #064e3b;
+  border: 1px solid #10b981;
+  color: #e6f4ea;
+}
+
+.floating-finished-toast.failed {
+  background-color: #7f1d1d;
+  border: 1px solid #ef4444;
+  color: #fce8e6;
+}
+
+.toast-close-btn {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.toast-close-btn:hover {
+  opacity: 1;
+}
+
+@keyframes slideInFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+</style>

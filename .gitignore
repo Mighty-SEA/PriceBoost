@@ -1,0 +1,62 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs and editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Agent & Temp files
+brain/
+findings.md
+scratch/
+session.json
+
+# Database Backups, Datasets & Local logs
+/*.sql
+*.backup
+*.log
+*.tmp
+*.csv
+*.xlsx
+
+# Go specific
+backend-go/*.exe
+backend-go/api
+backend-go/api.exe
+backend-go/priceboost-api
+backend-go/main
+backend-go/vendor/
+backend-go/.env
+backend-go/logs/
+
+# Frontend (Vue / Node / Vite) specific
+frontend-vue/node_modules/
+frontend-vue/dist/
+frontend-vue/.env
+frontend-vue/.env.local
+frontend-vue/.env.*.local
+frontend-vue/npm-debug.log*
+frontend-vue/yarn-debug.log*
+frontend-vue/yarn-error.log*
+frontend-vue/.pnpm-debug.log*
+frontend-vue/.vite-inspect/
+
+# Python specific
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+**/*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+*.egg-info/
+.ipynb_checkpoints/
