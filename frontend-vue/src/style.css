@@ -148,21 +148,14 @@ h1, h2, h3, h4, h5, h6 {
 .sidebar-logo {
   font-family: 'Outfit', sans-serif;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--text-primary);
-  margin-bottom: 40px;
+  margin-bottom: 36px;
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.sidebar-logo span.logo-dot {
-  width: 10px;
-  height: 10px;
-  background-color: var(--color-accent);
-  border-radius: 50%;
-  display: inline-block;
+  user-select: none;
 }
 
 .sidebar-menu {
@@ -176,27 +169,41 @@ h1, h2, h3, h4, h5, h6 {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: 11px 16px;
+  border-radius: 10px;
   color: var(--text-secondary);
   text-decoration: none;
   cursor: pointer;
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13.5px;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   border: 1px solid transparent;
 }
 
 .menu-item:hover {
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: var(--bg-card-hover);
   color: var(--text-primary);
+  transform: translateX(3px);
 }
 
 .menu-item.active {
-  background-color: var(--bg-card);
+  background-color: var(--bg-card-hover);
   color: var(--text-primary);
   border-color: var(--border-color);
   font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.menu-icon {
+  opacity: 0.65;
+  transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+
+.menu-item:hover .menu-icon,
+.menu-item.active .menu-icon {
+  opacity: 1;
+  color: var(--color-accent);
+  transform: scale(1.05);
 }
 
 /* Page Header */
@@ -527,38 +534,36 @@ textarea.input-control {
 
 /* Theme Toggle Switch */
 .theme-toggle-container {
-  margin-top: 15px;
-  margin-bottom: 20px;
-  display: flex;
-  justify-content: flex-start;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
   width: 100%;
 }
 
 .theme-toggle-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
   cursor: pointer;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
   width: 100%;
-  justify-content: center;
+  justify-content: flex-start;
   transition: all 0.2s ease;
 }
 
 .theme-toggle-btn:hover {
   border-color: var(--border-color-hover);
   background-color: var(--bg-card-hover);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  color: var(--text-primary);
 }
 
 .theme-toggle-btn svg {
   width: 16px;
   height: 16px;
-  fill: currentColor;
 }

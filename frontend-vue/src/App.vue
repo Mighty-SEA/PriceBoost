@@ -2,17 +2,28 @@
   <div class="app-container">
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
+      <!-- Premium Logo Mark -->
       <div class="sidebar-logo">
-        <span class="logo-dot"></span> PriceBoost
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 5px var(--color-accent-glow));">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <span>PriceBoost</span>
       </div>
 
+      <!-- Icon-Based Navigation Menu -->
       <ul class="sidebar-menu">
         <!-- 1. Dashboard Overview -->
         <li 
           :class="['menu-item', activeTab === 'dashboard' ? 'active' : '']"
           @click="setTab('dashboard')"
         >
-          Dashboard
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span>Dashboard</span>
         </li>
 
         <!-- 3. Scraper Control -->
@@ -20,7 +31,12 @@
           :class="['menu-item', activeTab === 'scraper' ? 'active' : '']"
           @click="setTab('scraper')"
         >
-          Kontrol Scraper
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          <span>Kontrol Scraper</span>
         </li>
 
         <!-- 5. AI Recommendations -->
@@ -28,15 +44,46 @@
           :class="['menu-item', activeTab === 'recommendations' ? 'active' : '']"
           @click="setTab('recommendations')"
         >
-          Rekomendasi AI
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+            <path d="m15 4 5 5"></path>
+            <path d="m3 20 12-12"></path>
+            <path d="m20.5 2.5-1.5 1.5"></path>
+            <path d="m22 4-1.5 1.5"></path>
+            <path d="m19 1-1.5 1.5"></path>
+            <path d="M21.5 7.5 20 9"></path>
+            <path d="M22 9l-1.5 1.5"></path>
+            <path d="M19 6l-1.5 1.5"></path>
+            <path d="M16 3l-1.5 1.5"></path>
+            <path d="M14 1.5 12.5 3"></path>
+            <path d="M14.5 4.5 13 6"></path>
+          </svg>
+          <span>Rekomendasi AI</span>
         </li>
       </ul>
 
-      <!-- Theme Toggle Switch -->
+      <!-- Premium Theme Toggle Switch -->
       <div class="theme-toggle-container">
         <button class="theme-toggle-btn" @click="toggleTheme">
-          <span v-if="theme === 'dark'">☀️ Light Mode</span>
-          <span v-else>🌙 Dark Mode</span>
+          <template v-if="theme === 'dark'">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <span>White Mode</span>
+          </template>
+          <template v-else>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span>Dark Mode</span>
+          </template>
         </button>
       </div>
 
