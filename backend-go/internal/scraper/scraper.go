@@ -2,10 +2,12 @@ package scraper
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"math/rand"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -172,6 +174,23 @@ func logScrape(msg string, fields map[string]interface{}) {
 	AddLog(logLine)
 }
 
+// GetIPv4OnlyClient creates an http.Client that forces TCP connections to use IPv4 only,
+// which prevents timeouts on cloud servers with broken/slow IPv6 configurations.
+func GetIPv4OnlyClient() *http.Client {
+	dialer := &net.Dialer{
+		Timeout:   30 * time.Second,
+		KeepAlive: 30 * time.Second,
+	}
+	return &http.Client{
+		Timeout: 30 * time.Second,
+		Transport: &http.Transport{
+			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+				return dialer.DialContext(ctx, "tcp4", addr)
+			},
+		},
+	}
+}
+
 // ScrapeSearchResults searches Tokopedia via GQL and saves/updates basic product info to PostgreSQL
 func ScrapeSearchResults(gConn *gorm.DB, keyword string, totalPages int) ([]db.Product, error) {
 	ResetStatus("running", keyword, totalPages*60)
@@ -200,9 +219,7 @@ func ScrapeSearchResults(gConn *gorm.DB, keyword string, totalPages int) ([]db.P
 		userID = "72753277"
 	}
 
-	client := &http.Client{
-		Timeout: 30 * time.Second,
-	}
+	client := GetIPv4OnlyClient()
 
 	var scrapedProducts []db.Product
 	seenIDs := make(map[string]bool)
@@ -475,9 +492,7 @@ func ScrapeProductDetails(gConn *gorm.DB, productIDs []string) error {
 		return fmt.Errorf("gagal unmarshal cookies: %w", err)
 	}
 
-	client := &http.Client{
-		Timeout: 30 * time.Second,
-	}
+	client := GetIPv4OnlyClient()
 
 	shopCache := make(map[string]ShopDetails)
 	consecutiveBlocks := 0
