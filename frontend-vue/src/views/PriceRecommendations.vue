@@ -115,55 +115,60 @@
                 </div>
               </div>
 
-              <!-- Recommendation Footer Stats -->
-              <div style="font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 12px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;">
-                <!-- Row 1: Metrics & Last Updated -->
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
-                  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
-                    <span>
-                      Tingkat Keyakinan (R²): <strong style="color: var(--color-success);">{{ getRecommendation(kw.id).confidence_score.toFixed(1) }}%</strong>
-                    </span>
-                    <template v-if="parseMetrics(getRecommendation(kw.id).log_output)">
-                      <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                      <span>
-                        MAE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).mae }}</strong>
-                      </span>
-                      <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                      <span>
-                        MAPE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).mape }}</strong>
-                      </span>
-                      <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                      <span>
-                        RMSE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).rmse }}</strong>
-                      </span>
-                    </template>
-                  </div>
-                  <span>
-                    Di-update: <strong>{{ formatDateTime(getRecommendation(kw.id).updated_at) }}</strong>
-                  </span>
+              <!-- Recommendation Footer Stats (CSS Grid Dashboard) -->
+              <div class="metrics-grid">
+                <!-- Col 1: R² -->
+                <div class="metrics-grid-cell">
+                  <span class="metrics-grid-label">Tingkat Keyakinan (R²)</span>
+                  <strong style="color: var(--color-success);" class="metrics-grid-value">{{ getRecommendation(kw.id).confidence_score.toFixed(1) }}%</strong>
                 </div>
                 
-                <!-- Row 2: Hyperparameters -->
-                <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
-                  <span>Hyperparameter:</span>
-                  <template v-if="parseBestParams(getRecommendation(kw.id).log_output)">
-                    <span>
-                      n_estimators: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).n_estimators }}</strong>
-                    </span>
-                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                    <span>
-                      max_depth: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).max_depth }}</strong>
-                    </span>
-                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                    <span>
-                      learning_rate: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).learning_rate }}</strong>
-                    </span>
-                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                    <span>
-                      subsample: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).subsample }}</strong>
-                    </span>
-                  </template>
-                  <span v-else style="color: var(--text-muted); font-style: italic;">Belum dioptimasi</span>
+                <!-- Col 2: MAE -->
+                <div class="metrics-grid-cell">
+                  <span class="metrics-grid-label">MAE</span>
+                  <strong class="metrics-grid-value">{{ parseMetrics(getRecommendation(kw.id).log_output)?.mae || '-' }}</strong>
+                </div>
+                
+                <!-- Col 3: MAPE -->
+                <div class="metrics-grid-cell">
+                  <span class="metrics-grid-label">MAPE</span>
+                  <strong class="metrics-grid-value">{{ parseMetrics(getRecommendation(kw.id).log_output)?.mape || '-' }}</strong>
+                </div>
+                
+                <!-- Col 4: RMSE -->
+                <div class="metrics-grid-cell">
+                  <span class="metrics-grid-label">RMSE</span>
+                  <strong class="metrics-grid-value">{{ parseMetrics(getRecommendation(kw.id).log_output)?.rmse || '-' }}</strong>
+                </div>
+                
+                <!-- Col 5: Update Timestamp (Spans both rows on desktop) -->
+                <div class="metrics-grid-update">
+                  <span class="metrics-grid-label">Terakhir Di-update</span>
+                  <strong class="metrics-grid-value" style="color: var(--text-secondary);">{{ formatDateTime(getRecommendation(kw.id).updated_at) }}</strong>
+                </div>
+
+                <!-- Row 2 Col 1: n_estimators -->
+                <div class="metrics-grid-cell row-divider">
+                  <span class="metrics-grid-label">n_estimators (Pohon)</span>
+                  <strong style="color: #60a5fa;" class="metrics-grid-value font-mono">{{ parseBestParams(getRecommendation(kw.id).log_output)?.n_estimators || '-' }}</strong>
+                </div>
+                
+                <!-- Row 2 Col 2: max_depth -->
+                <div class="metrics-grid-cell row-divider">
+                  <span class="metrics-grid-label">max_depth (Kedalaman)</span>
+                  <strong style="color: #60a5fa;" class="metrics-grid-value font-mono">{{ parseBestParams(getRecommendation(kw.id).log_output)?.max_depth || '-' }}</strong>
+                </div>
+                
+                <!-- Row 2 Col 3: learning_rate -->
+                <div class="metrics-grid-cell row-divider">
+                  <span class="metrics-grid-label">learning_rate (Laju)</span>
+                  <strong style="color: #60a5fa;" class="metrics-grid-value font-mono">{{ parseBestParams(getRecommendation(kw.id).log_output)?.learning_rate || '-' }}</strong>
+                </div>
+                
+                <!-- Row 2 Col 4: subsample -->
+                <div class="metrics-grid-cell row-divider">
+                  <span class="metrics-grid-label">subsample (Sampel)</span>
+                  <strong style="color: #60a5fa;" class="metrics-grid-value font-mono">{{ parseBestParams(getRecommendation(kw.id).log_output)?.subsample || '-' }}</strong>
                 </div>
               </div>
 
@@ -659,6 +664,50 @@ onBeforeUnmount(() => {
   color: var(--color-primary) !important;
 }
 
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) auto;
+  gap: 12px 20px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 16px;
+  margin-bottom: 20px;
+  font-size: 11px;
+  align-items: center;
+}
+
+.metrics-grid-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metrics-grid-label {
+  color: var(--text-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.metrics-grid-value {
+  font-size: 12px;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.metrics-grid-update {
+  grid-row: span 2;
+  justify-self: end;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row-divider {
+  border-top: 1px dashed rgba(255, 255, 255, 0.05);
+  padding-top: 8px;
+}
+
 @media (max-width: 768px) {
   .price-rec-columns {
     flex-direction: column;
@@ -669,6 +718,20 @@ onBeforeUnmount(() => {
   }
   .keyword-opt-card.is-expanded {
     grid-column: span 1 !important;
+  }
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 16px !important;
+  }
+  .metrics-grid-update {
+    grid-column: span 2 !important;
+    grid-row: auto !important;
+    justify-self: start !important;
+    text-align: left !important;
+  }
+  .row-divider {
+    border-top: none !important;
+    padding-top: 0 !important;
   }
 }
 </style>
