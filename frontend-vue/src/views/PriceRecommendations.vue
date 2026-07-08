@@ -117,50 +117,53 @@
 
               <!-- Recommendation Footer Stats -->
               <div style="font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 12px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;">
-                <!-- Row 1: Metrics -->
-                <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
-                  <span>
-                    Tingkat Keyakinan (R²): <strong style="color: var(--color-success);">{{ getRecommendation(kw.id).confidence_score.toFixed(1) }}%</strong>
-                  </span>
-                  <template v-if="parseMetrics(getRecommendation(kw.id).log_output)">
-                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                    <span>
-                      MAE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).mae }}</strong>
-                    </span>
-                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                    <span>
-                      MAPE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).mape }}</strong>
-                    </span>
-                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
-                    <span>
-                      RMSE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).rmse }}</strong>
-                    </span>
-                  </template>
-                </div>
-                
-                <!-- Row 2: Hyperparameters & Last Updated -->
+                <!-- Row 1: Metrics & Last Updated -->
                 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
-                  <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
-                    <span style="color: var(--text-secondary); font-weight: 600;">Hyperparameter Optimal:</span>
-                    <template v-if="parseBestParams(getRecommendation(kw.id).log_output)">
-                      <span class="font-mono" style="background: rgba(255, 255, 255, 0.03); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05);">
-                        n_estimators: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).n_estimators }}</strong>
+                  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+                    <span>
+                      Tingkat Keyakinan (R²): <strong style="color: var(--color-success);">{{ getRecommendation(kw.id).confidence_score.toFixed(1) }}%</strong>
+                    </span>
+                    <template v-if="parseMetrics(getRecommendation(kw.id).log_output)">
+                      <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                      <span>
+                        MAE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).mae }}</strong>
                       </span>
-                      <span class="font-mono" style="background: rgba(255, 255, 255, 0.03); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05);">
-                        max_depth: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).max_depth }}</strong>
+                      <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                      <span>
+                        MAPE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).mape }}</strong>
                       </span>
-                      <span class="font-mono" style="background: rgba(255, 255, 255, 0.03); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05);">
-                        learning_rate: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).learning_rate }}</strong>
-                      </span>
-                      <span class="font-mono" style="background: rgba(255, 255, 255, 0.03); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05);">
-                        subsample: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).subsample }}</strong>
+                      <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                      <span>
+                        RMSE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).rmse }}</strong>
                       </span>
                     </template>
-                    <span v-else style="color: var(--text-muted); font-style: italic;">Belum dioptimasi</span>
                   </div>
                   <span>
                     Di-update: <strong>{{ formatDateTime(getRecommendation(kw.id).updated_at) }}</strong>
                   </span>
+                </div>
+                
+                <!-- Row 2: Hyperparameters -->
+                <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+                  <span>Hyperparameter:</span>
+                  <template v-if="parseBestParams(getRecommendation(kw.id).log_output)">
+                    <span>
+                      n_estimators: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).n_estimators }}</strong>
+                    </span>
+                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                    <span>
+                      max_depth: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).max_depth }}</strong>
+                    </span>
+                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                    <span>
+                      learning_rate: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).learning_rate }}</strong>
+                    </span>
+                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                    <span>
+                      subsample: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).subsample }}</strong>
+                    </span>
+                  </template>
+                  <span v-else style="color: var(--text-muted); font-style: italic;">Belum dioptimasi</span>
                 </div>
               </div>
 
