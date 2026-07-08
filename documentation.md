@@ -143,6 +143,7 @@ PriceBoost/
 │   │       └── client.go        # Mesin crawler & parser Tokopedia
 │   ├── ml/                      # Modul Machine Learning (Python)
 │   │   ├── recommend.py         # Orchestrator utama ML CLI
+│   │   ├── generate_heatmap.py  # Generator Grafik Korelasi Heatmap Skripsi
 │   │   └── pipeline/            # Sub-modul modular ML
 │   │       ├── __init__.py
 │   │       ├── config.py        # Konfigurasi fitur & Grid Search
@@ -362,7 +363,12 @@ $$\Omega(f) = \gamma T + \frac{1}{2} \lambda \sum_{j=1}^{T} w_j^2$$
 1. **`config.py`**: Mengelola konfigurasi fitur prediktor XGBoost dan grid parameter GridSearchCV.
 2. **`db.py`**: Mengelola operasi I/O database PostgreSQL (koneksi, data fetching, dan penyimpanan hasil prediksi).
 3. **`preprocess.py`**: Melakukan pembersihan data, penanganan missing values, dan deteksi anomali harga & stok menggunakan metode terpadu:
-   * **Batas Bawah Harga (P5 Floor)**: Membatasi batas bawah IQR agar tidak pernah lebih rendah dari **Persentil ke-5 (P5)** harga produk. Hal ini berfungsi untuk menyaring produk non-utama (aksesoris seperti insole/tali sepatu) yang sering menyusup ke hasil pencarian kata kunci utama.
+   * **Deteksi Outlier Harga (Capped IQR + P5 Floor)**:
+     Untuk menyaring produk anomali ekstrim secara akademis, digunakan batas deteksi pencilan *Interquartile Range* (IQR) yang dibatasi oleh batas bawah Persentil ke-5 ($P_5$) agar tidak memotong harga barang termurah yang valid. Persamaan matematis penentuan batas atas dan batas bawah didefinisikan sebagai:
+     $$IQR = Q_3 - Q_1$$
+     $$UpperBound = Q_3 + 1.5 \times IQR$$
+     $$LowerBound_{capped} = \max\left( Q_1 - 1.5 \times IQR, P_5 \right)$$
+     Di mana $Q_1$ adalah Kuartil Bawah (Persentil ke-25) dan $Q_3$ adalah Kuartil Atas (Persentil ke-75). Pembatasan batas bawah oleh $P_5$ sangat krusial di e-commerce karena jika harga berdistribusi menceng kanan (*right-skewed*), batas bawah IQR standar sering kali bernilai negatif, yang secara logis tidak valid untuk harga produk dan membuang terlalu banyak sampel harga murah.
    * **Batas Atas Stok (Stock Outlier Threshold)**: Membatasi jumlah stok produk maksimal yang dimasukkan ke model sebesar **100.000 Pcs**.
      > [!IMPORTANT]
      > **Justifikasi Akademis Batas Stok 100.000 Pcs**: Banyak toko retail e-commerce nyata di marketplace sengaja mengatur stok mereka secara asal ke angka pengaman default **`9.999` atau `10.000`** agar produk mereka tidak berstatus habis (out of stock) dan mereka tidak perlu memperbarui stok fisik setiap saat. Dengan menetapkan batas longgar 100.000 Pcs, sistem berhasil mempertahankan toko retail valid ini agar tidak terbuang dari analisis, namun tetap efektif menyaring data rusak hasil parser scraper (stok jutaan unit) serta pabrikan grosir massal raksasa.
