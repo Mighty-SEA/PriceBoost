@@ -116,7 +116,8 @@
               </div>
 
               <!-- Recommendation Footer Stats -->
-              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 12px; margin-bottom: 20px;">
+              <div style="font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 12px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;">
+                <!-- Row 1: Metrics -->
                 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
                   <span>
                     Tingkat Keyakinan (R²): <strong style="color: var(--color-success);">{{ getRecommendation(kw.id).confidence_score.toFixed(1) }}%</strong>
@@ -136,9 +137,31 @@
                     </span>
                   </template>
                 </div>
-                <span>
-                  Di-update: <strong>{{ formatDateTime(getRecommendation(kw.id).updated_at) }}</strong>
-                </span>
+                
+                <!-- Row 2: Hyperparameters & Last Updated -->
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+                  <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+                    <span style="color: var(--text-secondary); font-weight: 600;">Hyperparameter Optimal:</span>
+                    <template v-if="parseBestParams(getRecommendation(kw.id).log_output)">
+                      <span class="font-mono" style="background: rgba(255, 255, 255, 0.03); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05);">
+                        n_estimators: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).n_estimators }}</strong>
+                      </span>
+                      <span class="font-mono" style="background: rgba(255, 255, 255, 0.03); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05);">
+                        max_depth: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).max_depth }}</strong>
+                      </span>
+                      <span class="font-mono" style="background: rgba(255, 255, 255, 0.03); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05);">
+                        learning_rate: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).learning_rate }}</strong>
+                      </span>
+                      <span class="font-mono" style="background: rgba(255, 255, 255, 0.03); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05);">
+                        subsample: <strong style="color: #60a5fa;">{{ parseBestParams(getRecommendation(kw.id).log_output).subsample }}</strong>
+                      </span>
+                    </template>
+                    <span v-else style="color: var(--text-muted); font-style: italic;">Belum dioptimasi</span>
+                  </div>
+                  <span>
+                    Di-update: <strong>{{ formatDateTime(getRecommendation(kw.id).updated_at) }}</strong>
+                  </span>
+                </div>
               </div>
 
               <!-- Normalization & Cleaning Descriptive Stats Panel -->
@@ -457,6 +480,40 @@ const parseMetrics = (logOutput) => {
     rmse: rmseMatch ? rmseMatch[1] : '-',
     mape: mapeMatch ? mapeMatch[1] : '-'
   }
+}
+
+const parseBestParams = (logOutput) => {
+  if (!logOutput) return null
+  
+  // Look for GridSearchCV best parameters: Best parameters: {'learning_rate': 0.1, 'max_depth': 3, 'n_estimators': 50, 'subsample': 0.8}
+  const match = logOutput.match(/Best parameters:\s*(\{.*\})/i)
+  if (match) {
+    try {
+      // Replace single quotes with double quotes for valid JSON parsing
+      const jsonStr = match[1].replace(/'/g, '"')
+      const params = JSON.parse(jsonStr)
+      return {
+        learning_rate: params.learning_rate !== undefined ? params.learning_rate : '-',
+        max_depth: params.max_depth !== undefined ? params.max_depth : '-',
+        n_estimators: params.n_estimators !== undefined ? params.n_estimators : '-',
+        subsample: params.subsample !== undefined ? params.subsample : '-'
+      }
+    } catch (e) {
+      console.error("Failed to parse best parameters JSON:", e)
+    }
+  }
+  
+  // Fallback check if it was small dataset (< 20 products)
+  if (logOutput.includes("WARNING: Jumlah produk terdaftar") || logOutput.includes("Menggunakan default parameter")) {
+    return {
+      learning_rate: 0.1,
+      max_depth: 3,
+      n_estimators: 30,
+      subsample: 1.0
+    }
+  }
+  
+  return null
 }
 
 onMounted(async () => {
