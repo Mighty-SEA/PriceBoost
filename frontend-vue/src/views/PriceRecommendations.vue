@@ -359,8 +359,8 @@ const getNormalizedStats = (keywordName) => {
   const kwProducts = products.value.filter(p => p.keyword_name === keywordName && p.has_detail)
   const totalRaw = kwProducts.length
   
-  // Clean products exclude outliers and duplicates
-  const cleanProducts = kwProducts.filter(p => !p.quality_flags || (!p.quality_flags.includes('outlier') && !p.quality_flags.includes('duplicate')))
+  // Clean products exclude outliers to match the actual training dataset used by Python ML and Go backend
+  const cleanProducts = kwProducts.filter(p => !p.quality_flags || !p.quality_flags.includes('outlier'))
   const totalClean = cleanProducts.length
   const totalRemoved = totalRaw - totalClean
   const removedPercent = totalRaw > 0 ? Math.round((totalRemoved / totalRaw) * 100) : 0
