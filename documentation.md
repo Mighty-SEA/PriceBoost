@@ -68,14 +68,20 @@ Proses ekstraksi data dilakukan menggunakan dua metode pendekatan:
    * **Session Cookie Browser**: Memanfaatkan session cookies aktif (termasuk token otentikasi) yang disalin dari browser pengguna nyata dan diunggah melalui antarmuka web.
    * **Dynamic Delay**: Menambahkan waktu jeda acak (*sleep*) antara $0.5$ hingga $1.5$ detik setelah setiap request untuk menghindari pemblokiran (*rate limiting*) oleh sistem keamanan Tokopedia (Cloudflare).
 
-### C. Etika Penelitian & Anonimisasi Data Merchant
+#### C. Etika Penelitian & Anonimisasi Data Merchant
 Untuk memenuhi kepatuhan etika penelitian ilmiah dan menjaga privasi pihak ketiga (Tokopedia & merchant/penjual), sistem PriceBoost mematuhi prinsip anonimisasi data sensitif:
 1. **Anonimisasi Nama Toko (Shop Name)**: Nama asli toko tidak pernah ditampilkan di antarmuka pengguna dan tidak disimpan dalam database. Pada tingkat hulu parser scraper, nama toko riil langsung disamarkan secara algoritmis menjadi kode pengenal unik (seperti `Merchant_shop_gql_xxxx` atau `Merchant_1a2b3c4d` menggunakan checksum CRC32).
 2. **Anonimisasi Domain Toko (Shop Domain)**: Subdomain domain toko riil diubah menjadi format generik (`merchant-xxxx`).
 3. **Pembersihan Visual Identity (Shop Avatar)**: Sistem tidak mengambil link gambar avatar toko (`avatar_url` diset menjadi string kosong `""`) untuk memastikan tidak ada branding toko riil yang terekam di sistem.
 4. **Pembersihan Startup Otomatis**: Aplikasi dilengkapi dengan startup query yang membersihkan data lama secara berkala saat inisialisasi awal database PostgreSQL, memastikan tidak ada kebocoran nama toko riil di database.
 
-### D. Variabel Penelitian: Variabel Independen (X) & Dependen (Y)
+### D. Penanganan Proteksi Gambar Tokopedia CDN (Image Proxy Server-Side)
+Untuk menghindari kegagalan pemuatan gambar produk akibat proteksi keamanan CDN Tokopedia (`p16-images-sign-sg.tokopedia-static.net` / `tos-alisg-...`) berupa tanda tangan URL kedaluwarsa (*Signed URLs expiration*), pembatasan CORS lintas-domain, serta error *OpaqueResponseBlocking (ORB)* dan *NS_BINDING_ABORTED* di browser klien, PriceBoost menerapkan mekanisme **Image Proxy Server-to-Server**:
+1. **Backend Proxy Endpoint**: Menyediakan endpoint `/api/proxy-image?url=...` di backend Go. Backend bertindak sebagai proxy perantara yang menarik gambar dari CDN Tokopedia menggunakan HTTP client dengan header browser otentik (`User-Agent` resmi dan `Referer: https://www.tokopedia.com/`).
+2. **Streaming & Caching**: Gambar dialirkan (*stream*) kembali ke browser klien dengan header `Content-Type: image/jpeg` dan cache control selama 7 hari (`Cache-Control: public, max-age=604800`) untuk efisiensi transfer data.
+3. **Frontend Integration**: Seluruh gambar produk di render via URL proxy lokal secara dinamis, sehingga bypass 100% masalah pemblokiran keamanan e-commerce level klien.
+
+### E. Variabel Penelitian: Variabel Independen (X) & Dependen (Y)
 * **Variabel Dependen ($Y$)** / Target Regresi:
   * **$Y$**: `price_shown` (Harga tertera produk di pasar dalam satuan Rupiah).
 * **Variabel Independen ($X$)** / Fitur Prediktor Aktif (12 Fitur):
@@ -132,7 +138,7 @@ PriceBoost/
 │   │       └── main.go          # Entrypoint server REST API Go
 │   ├── internal/
 │   │   ├── api/
-│   │   │   ├── handlers.go      # Handlers API (Scraper & Session)
+│   │   │   ├── handlers.go      # Handlers API (Scraper, Proxy, & Delete Keyword)
 │   │   │   ├── handlers_dataset.go # Handler Ekspor Dataset CSV SPSS
 │   │   │   ├── handlers_ml.go   # Handler Trigger & Log XGBoost
 │   │   │   └── routes.go        # Definisi Rute API Endpoints
@@ -418,15 +424,19 @@ Berikut adalah daftar endpoints REST API yang diekspos oleh server backend Go:
 | HTTP Method | Endpoint | Fungsi Deskripsi | Auth Required |
 | :--- | :--- | :--- | :---: |
 | `POST` | `/api/auth/login` | Autentikasi kredensial pengguna & pemberian token JWT. | Tidak |
+| `GET` | `/api/proxy-image` | Proxy gambar server-side untuk bypass proteksi hotlinking CDN Tokopedia & ORB. | Tidak |
 | `GET` | `/api/stats` | Mengambil statistik global (total produk, ulasan, dll). | Ya |
 | `GET` | `/api/session` | Mengecek status dan mengambil cookie Tokopedia aktif. | Ya |
 | `POST` | `/api/session` | Mengunggah session cookie baru dari browser. | Ya |
 | `POST` | `/api/scrape/search` | Memicu scraping halaman pencarian Tokopedia (GraphQL). | Ya |
-| `POST` | `/api/scrape/detail/keyword` | Memicu background scraper ulasan detail PDP per keyword. | Ya |
+| `POST` | `/api/scrape/detail/keyword` | Memicu background scraper ulasan detail PDP per keyword (bisa force-refresh). | Ya |
 | `GET` | `/api/scrape/status` | Mengecek status proses background scraping yang sedang berjalan. | Ya |
 | `GET` | `/api/scrape/keywords` | Mengambil list keyword terdaftar beserta progress detail PDP. | Ya |
+| `DELETE` | `/api/scrape/keywords/:id` | Menghapus transaksional kata kunci, data produk yatim, log batch, dan hasil AI. | Ya |
 | `GET` | `/api/products` | Mengambil daftar produk (mendukung filter `keyword_id`). | Ya |
+| `POST` | `/api/products/:id/re-fetch` | Menarik ulang detail produk & gambar tunggal secara instan untuk refresh token CDN. | Ya |
 | `POST` | `/api/ml/optimize` | Memicu proses training AI XGBoost per keyword. | Ya |
+| `GET` | `/api/ml/recommendations` | Mengambil rekomendasi harga yang dihasilkan oleh model XGBoost. | Ya |
 | `GET` | `/api/ml/dataset/download` | Mengunduh dataset produk format CSV untuk SPSS/Excel. | Ya |
 | `GET` | `/api/users` | Mengambil daftar seluruh akun terdaftar (Khusus Admin/Super Admin). | Ya (RBAC) |
 | `POST` | `/api/users` | Mendaftarkan akun pengguna baru (Khusus Admin/Super Admin). | Ya (RBAC) |
