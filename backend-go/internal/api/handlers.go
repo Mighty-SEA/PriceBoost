@@ -629,4 +629,45 @@ func ProxyImageHandler(c *gin.Context) {
 	_, _ = io.Copy(c.Writer, resp.Body)
 }
 
+// ReFetchProductDetailsHandler scrapes details for a single product to refresh its data (including image URL)
+func ReFetchProductDetailsHandler(c *gin.Context) {
+	productID := c.Param("id")
+	if productID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Parameter id wajib diisi"})
+		return
+	}
+
+	// Verify product exists in database
+	var prod db.Product
+	if err := db.DB.First(&prod, "id = ?", productID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Produk tidak ditemukan"})
+		return
+	}
+
+	logger.Info(fmt.Sprintf("Memicu penarikan ulang detail produk secara sinkron untuk ID: %s", productID), nil)
+
+	// Run ScrapeProductDetails synchronously for this single product
+	err := scraper.ScrapeProductDetails(db.DB, []string{productID})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menarik data detail produk: " + err.Error()})
+		return
+	}
+
+	// Fetch updated product to get new image URL
+	var updatedProd db.Product
+	if err := db.DB.First(&updatedProd, "id = ?", productID).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data produk terupdate"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Gambar produk berhasil diperbarui",
+		"data": gin.H{
+			"id":        updatedProd.ID,
+			"image_url": updatedProd.ImageURL,
+		},
+	})
+}
+
 

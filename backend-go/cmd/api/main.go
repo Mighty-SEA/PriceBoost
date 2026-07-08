@@ -117,6 +117,7 @@ func main() {
 			authGroup.POST("/scrape/detail/keyword", api.TriggerDetailScrapeByKeywordHandler)
 			authGroup.GET("/products", api.GetProductsHandler)
 			authGroup.GET("/products/history", api.GetProductHistoryHandler)
+			authGroup.POST("/products/:id/re-fetch", api.ReFetchProductDetailsHandler)
 			authGroup.GET("/stats", api.GetStatsHandler)
 			
 			// ML XGBoost Price Recommendation Routes

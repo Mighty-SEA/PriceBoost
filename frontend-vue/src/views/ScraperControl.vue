@@ -375,7 +375,20 @@
                 <tr v-for="p in modalProducts" :key="p.id">
                   <td class="font-mono" style="color: var(--text-secondary); font-size: 10px;">{{ p.id }}</td>
                   <td>
-                    <img :src="getProxyImageUrl(p.image_url)" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" />
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                      <img :src="getProxyImageUrl(p.image_url)" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" />
+                      <button 
+                        @click="reFetchImage(p.id)"
+                        :disabled="refreshingProducts[p.id]"
+                        :title="refreshingProducts[p.id] ? 'Sedang memperbarui...' : 'Tarik Ulang Gambar & Detail'"
+                        style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: color 0.2s; min-width: 20px;"
+                        onmouseover="this.style.color='var(--color-accent)'"
+                        onmouseout="this.style.color='var(--text-muted)'"
+                      >
+                        <span v-if="refreshingProducts[p.id]" style="display: inline-block; font-size: 11px;">⏳</span>
+                        <span v-else style="display: inline-block; font-weight: bold; transform: scale(1.1);">↻</span>
+                      </button>
+                    </div>
                   </td>
                   <td>
                     <div style="font-weight: 600; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 200px;" :title="p.name">
@@ -523,6 +536,34 @@ const getProxyImageUrl = (originalUrl) => {
   if (!originalUrl) return ''
   if (originalUrl.startsWith('data:')) return originalUrl
   return `${API_BASE}/proxy-image?url=${encodeURIComponent(originalUrl)}`
+}
+
+const refreshingProducts = ref({})
+
+const reFetchImage = async (productId) => {
+  if (refreshingProducts.value[productId]) return
+  
+  refreshingProducts.value[productId] = true
+  try {
+    const token = localStorage.getItem('token')
+    const headers = token ? { Authorization: `Bearer ${token}` } : {}
+    const response = await axios.post(`${API_BASE}/products/${productId}/re-fetch`, {}, { headers })
+    
+    if (response.data?.status === 'success') {
+      const newUrl = response.data.data.image_url
+      // Update the product's image url inside modalProducts reactive array
+      const idx = modalProducts.value.findIndex(p => p.id === productId)
+      if (idx !== -1) {
+        modalProducts.value[idx].image_url = newUrl
+      }
+      alert('Berhasil menarik ulang dan memperbarui gambar produk!')
+    }
+  } catch (err) {
+    console.error('Failed to refetch image:', err)
+    alert('Gagal menarik ulang gambar: ' + (err.response?.data?.error || err.message))
+  } finally {
+    refreshingProducts.value[productId] = false
+  }
 }
 
 const categoryStats = computed(() => {
