@@ -235,10 +235,24 @@
                       {{ kw.total_products > 0 ? Math.round((kw.detailed_products / kw.total_products) * 100) : 0 }}%
                     </span>
                   </div>
-                  <div style="width: 100%; height: 5px; background: rgba(255, 255, 255, 0.05); border-radius: 3px; overflow: hidden;">
+                  <div style="width: 100%; height: 6px; background: rgba(255, 255, 255, 0.05); border-radius: 3px; overflow: hidden; display: flex;">
+                    <!-- Segmen Layak (Clean) - Hijau -->
                     <div 
-                      :style="{ width: (kw.total_products > 0 ? (kw.detailed_products / kw.total_products) * 100 : 0) + '%' }"
-                      style="height: 100%; background: var(--color-accent); border-radius: 3px;"
+                      :style="{ width: (kw.total_products > 0 ? ((kw.valid_products || 0) / kw.total_products) * 100 : 0) + '%' }"
+                      style="height: 100%; background-color: #10b981; transition: width 0.3s ease;"
+                      title="Layak (Clean)"
+                    ></div>
+                    <!-- Segmen Pencilan (Outlier) - Oranye -->
+                    <div 
+                      :style="{ width: (kw.total_products > 0 ? ((kw.outlier_products || 0) / kw.total_products) * 100 : 0) + '%' }"
+                      style="height: 100%; background-color: #f59e0b; transition: width 0.3s ease;"
+                      title="Pencilan (Outlier)"
+                    ></div>
+                    <!-- Segmen Pending - Merah -->
+                    <div 
+                      :style="{ width: (kw.total_products > 0 ? (((kw.pending_products !== undefined ? kw.pending_products : (kw.total_products - kw.detailed_products)) || 0) / kw.total_products) * 100 : 0) + '%' }"
+                      style="height: 100%; background-color: #ef4444; transition: width 0.3s ease;"
+                      title="Pending"
                     ></div>
                   </div>
                   <!-- Sub-label kelayakan data untuk kepatuhan skripsi -->
@@ -247,7 +261,7 @@
                     <span style="color: rgba(255,255,255,0.1);">|</span>
                     <span>Pencilan (Outlier): <strong style="color: #f59e0b;">{{ kw.outlier_products || 0 }}</strong></span>
                     <span style="color: rgba(255,255,255,0.1);">|</span>
-                    <span>Pending: <strong style="color: #3b82f6;">{{ kw.pending_products || 0 }}</strong></span>
+                    <span>Pending: <strong style="color: #ef4444;">{{ kw.pending_products || 0 }}</strong></span>
                   </div>
                 </td>
                 <td style="text-align: center;">
