@@ -375,7 +375,7 @@
                 <tr v-for="p in modalProducts" :key="p.id">
                   <td class="font-mono" style="color: var(--text-secondary); font-size: 10px;">{{ p.id }}</td>
                   <td>
-                    <img :src="p.image_url" referrerpolicy="no-referrer" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" />
+                    <img :src="getProxyImageUrl(p.image_url)" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" />
                   </td>
                   <td>
                     <div style="font-weight: 600; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 200px;" :title="p.name">
@@ -517,6 +517,12 @@ const getBadgeText = (flag) => {
     case 'duplicate': return 'Tautan Duplikat'
     default: return flag
   }
+}
+
+const getProxyImageUrl = (originalUrl) => {
+  if (!originalUrl) return ''
+  if (originalUrl.startsWith('data:')) return originalUrl
+  return `${API_BASE}/proxy-image?url=${encodeURIComponent(originalUrl)}`
 }
 
 const categoryStats = computed(() => {

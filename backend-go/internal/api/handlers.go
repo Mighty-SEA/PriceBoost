@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"sort"
@@ -577,6 +578,55 @@ func GetScrapeBatchesHandler(c *gin.Context) {
 		"status": "success",
 		"data":   batches,
 	})
+}
+
+// ProxyImageHandler proxies image requests to bypass browser CORS / ORB hotlinking blocks
+func ProxyImageHandler(c *gin.Context) {
+	imageURL := c.Query("url")
+	if imageURL == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Parameter url wajib diisi"})
+		return
+	}
+
+	// Create request
+	req, err := http.NewRequest("GET", imageURL, nil)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "URL tidak valid"})
+		return
+	}
+
+	// Add realistic headers to bypass CDN blocking
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+	req.Header.Set("Referer", "https://www.tokopedia.com/")
+
+	client := &http.Client{
+		Timeout: 15 * time.Second,
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "Gagal mengambil gambar dari CDN: " + err.Error()})
+		return
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("CDN merespon dengan status %d", resp.StatusCode)})
+		return
+	}
+
+	// Copy content type header
+	contentType := resp.Header.Get("Content-Type")
+	if contentType == "" {
+		contentType = "image/jpeg"
+	}
+
+	c.Header("Content-Type", contentType)
+	c.Header("Cache-Control", "public, max-age=604800") // Cache for 7 days
+	c.Header("Access-Control-Allow-Origin", "*")
+
+	// Stream response body to client
+	_, _ = io.Copy(c.Writer, resp.Body)
 }
 
 

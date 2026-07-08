@@ -100,6 +100,9 @@ func main() {
 		// Public Auth Route
 		apiGroup.POST("/auth/login", api.LoginHandler)
 
+		// Public Image Proxy Route (to bypass CORS/ORB)
+		apiGroup.GET("/proxy-image", api.ProxyImageHandler)
+
 		// Protected Routes Group
 		authGroup := apiGroup.Group("")
 		authGroup.Use(api.AuthMiddleware())
