@@ -113,6 +113,7 @@ func main() {
 			authGroup.POST("/scrape/detail", api.TriggerDetailScrapeHandler)
 			authGroup.GET("/scrape/status", api.GetScrapeStatusHandler)
 			authGroup.GET("/scrape/keywords", api.GetKeywordsHandler)
+			authGroup.DELETE("/scrape/keywords/:id", api.DeleteKeywordHandler)
 			authGroup.GET("/scrape/batches", api.GetScrapeBatchesHandler)
 			authGroup.POST("/scrape/detail/keyword", api.TriggerDetailScrapeByKeywordHandler)
 			authGroup.GET("/products", api.GetProductsHandler)

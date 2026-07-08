@@ -359,6 +359,22 @@ textarea.input-control {
   cursor: not-allowed;
 }
 
+.btn-danger {
+  background-color: var(--color-danger);
+  color: white;
+}
+
+.btn-danger:hover {
+  background-color: #dc2626;
+}
+
+.btn-danger:disabled {
+  background-color: var(--btn-disabled-bg);
+  color: var(--btn-disabled-color);
+  border-color: var(--btn-disabled-bg);
+  cursor: not-allowed;
+}
+
 /* Badges / Labels */
 .badge {
   display: inline-flex;

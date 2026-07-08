@@ -267,6 +267,15 @@
                     >
                       Tarik Sisa
                     </UiButton>
+                    <UiButton 
+                      variant="danger" 
+                      :disabled="deletingKeywords[kw.id] || detailLoading"
+                      @click="deleteKeyword(kw)"
+                      style="padding: 5px 10px; font-size: 11px;"
+                    >
+                      <span v-if="deletingKeywords[kw.id]">⏳ Hapus...</span>
+                      <span v-else>Hapus</span>
+                    </UiButton>
                   </div>
                 </td>
               </tr>
@@ -562,6 +571,35 @@ const reFetchImage = async (productId) => {
     alert('Gagal menarik ulang gambar: ' + (err.response?.data?.error || err.message))
   } finally {
     refreshingProducts.value[productId] = false
+  }
+}
+
+const deletingKeywords = ref({})
+
+const deleteKeyword = async (kw) => {
+  const isConfirmed = confirm(`Apakah Anda yakin ingin menghapus kata kunci "${kw.keyword}"?\nTindakan ini akan menghapus seluruh data produk, snapshot harga, log batch scraping, serta rekomendasi AI terkait secara permanen dan bersih.`)
+  if (!isConfirmed) return
+  
+  deletingKeywords.value[kw.id] = true
+  detailMessage.value = ''
+  
+  try {
+    const token = localStorage.getItem('token')
+    const headers = token ? { Authorization: `Bearer ${token}` } : {}
+    const response = await axios.delete(`${API_BASE}/scrape/keywords/${kw.id}`, { headers })
+    
+    if (response.data?.status === 'success') {
+      detailSuccess.value = true
+      detailMessage.value = response.data.message
+      // Reload keywords table list
+      fetchKeywords()
+    }
+  } catch (err) {
+    console.error('Failed to delete keyword:', err)
+    detailSuccess.value = false
+    detailMessage.value = err.response?.data?.error || 'Gagal menghapus data kata kunci.'
+  } finally {
+    deletingKeywords.value[kw.id] = false
   }
 }
 

@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -667,6 +668,124 @@ func ReFetchProductDetailsHandler(c *gin.Context) {
 			"id":        updatedProd.ID,
 			"image_url": updatedProd.ImageURL,
 		},
+	})
+}
+
+// DeleteKeywordHandler deletes a search keyword and all its associated data cleanly
+func DeleteKeywordHandler(c *gin.Context) {
+	keywordIDStr := c.Param("id")
+	if keywordIDStr == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Parameter id wajib diisi"})
+		return
+	}
+
+	keywordID, err := strconv.ParseUint(keywordIDStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID kata kunci tidak valid"})
+		return
+	}
+
+	// Begin transaction
+	tx := db.DB.Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	// 1. Fetch search keyword info to get target_keyword string
+	var kw db.SearchKeyword
+	if err := tx.First(&kw, keywordID).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusNotFound, gin.H{"error": "Kata kunci tidak ditemukan"})
+		return
+	}
+
+	logger.Info(fmt.Sprintf("Memulai penghapusan bersih data untuk kata kunci: %s (ID: %d)", kw.Keyword, kw.ID), nil)
+
+	// 2. Delete price recommendations
+	if err := tx.Where("keyword_id = ?", kw.ID).Delete(&db.PriceRecommendation{}).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus rekomendasi AI: " + err.Error()})
+		return
+	}
+
+	// 3. Delete scrape batches related to this keyword name
+	if err := tx.Where("target_keyword = ?", kw.Keyword).Delete(&db.ScrapeBatch{}).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus batch scraping: " + err.Error()})
+		return
+	}
+
+	// 4. Get all product IDs associated with this keyword
+	var productIDs []string
+	err = tx.Table("product_keywords").
+		Where("keyword_id = ?", kw.ID).
+		Pluck("product_id", &productIDs).Error
+	if err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil daftar produk terkait: " + err.Error()})
+		return
+	}
+
+	// 5. Delete product keyword relations
+	if err := tx.Where("keyword_id = ?", kw.ID).Delete(&db.ProductKeyword{}).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus relasi produk-kata kunci: " + err.Error()})
+		return
+	}
+
+	// 6. Clean orphaned products and their snapshots
+	for _, pID := range productIDs {
+		// Check if this product is still linked to other keywords
+		var count int64
+		tx.Table("product_keywords").Where("product_id = ?", pID).Count(&count)
+		if count == 0 {
+			// Product is orphan! Clean it up
+			// Delete product snapshots first (foreign key dependency)
+			if err := tx.Where("product_id = ?", pID).Delete(&db.ProductSnapshot{}).Error; err != nil {
+				tx.Rollback()
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus snapshots produk: " + err.Error()})
+				return
+			}
+			// Delete product itself
+			if err := tx.Where("id = ?", pID).Delete(&db.Product{}).Error; err != nil {
+				tx.Rollback()
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus produk: " + err.Error()})
+				return
+			}
+		}
+	}
+
+	// 7. Clean orphaned shops (shops that have no products left in database)
+	err = tx.Exec(`
+		DELETE FROM shops 
+		WHERE id NOT IN (SELECT DISTINCT shop_id FROM products WHERE shop_id IS NOT NULL AND shop_id != '')
+	`).Error
+	if err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal merapikan tabel toko: " + err.Error()})
+		return
+	}
+
+	// 8. Delete the search keyword itself
+	if err := tx.Delete(&kw).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus kata kunci: " + err.Error()})
+		return
+	}
+
+	// Commit transaction
+	if err := tx.Commit().Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan transaksi database: " + err.Error()})
+		return
+	}
+
+	logger.Info(fmt.Sprintf("Sukses menghapus bersih seluruh data kata kunci: %s", kw.Keyword), nil)
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": fmt.Sprintf("Seluruh data untuk kata kunci '%s' berhasil dihapus secara bersih dari database.", kw.Keyword),
 	})
 }
 
