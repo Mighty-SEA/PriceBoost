@@ -531,7 +531,7 @@ Antarmuka frontend PriceBoost dirancang mengikuti standar estetika modern (minim
 
 ### D. Visualisasi Dinamis Metrik & Hyperparameter Optimal
 * **Ekstraksi String Log Dinamis**: Halaman konsol rekomendasi harga (`PriceRecommendations.vue`) dilengkapi dengan parser Regex di sisi klien untuk membedah *log output* training dari basis data. Pemecahan ini secara dinamis mengekstrak metrik evaluasi regresi (MAE, MAPE, RMSE) serta parameter optimal hasil GridSearchCV (`max_depth`, `learning_rate`, `n_estimators`, `subsample`).
-* **Penyajian Lencana UI Monospace**: Hyperparameter disajikan dalam bentuk deretan lencana visual (*inline badges*) dengan font monospace (`font-mono`) bergaya lencana kode berwarna biru muda kontras di bawah rincian tier harga pasar, sehingga mempermudah pembacaan audit dan pelaporan data latih untuk kepentingan akademis skripsi tanpa perlu membuka log mentah.
+* **Penyajian Teks Sejajar Monospace**: Hyperparameter disajikan dalam bentuk deretan teks dengan font monospace ber-divider pipa (`|`) sewarna dengan metrik evaluasi di bawah rincian tier harga pasar, sehingga mempermudah pembacaan audit dan pelaporan data latih untuk kepentingan akademis skripsi tanpa perlu membuka log mentah.
 
 ---
 *Dokumen ini merupakan panduan resmi struktur sistem aplikasi PriceBoost dan diperbarui secara berkala sesuai dengan versi rilis kode program terbaru.*
