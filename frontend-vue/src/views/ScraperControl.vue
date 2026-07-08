@@ -232,14 +232,22 @@
                       {{ kw.detailed_products }} / {{ kw.total_products }}
                     </span>
                     <span style="font-size: 11px; color: var(--text-muted);">
-                      {{ Math.round((kw.detailed_products / kw.total_products) * 100) }}%
+                      {{ kw.total_products > 0 ? Math.round((kw.detailed_products / kw.total_products) * 100) : 0 }}%
                     </span>
                   </div>
                   <div style="width: 100%; height: 5px; background: rgba(255, 255, 255, 0.05); border-radius: 3px; overflow: hidden;">
                     <div 
-                      :style="{ width: (kw.detailed_products / kw.total_products) * 100 + '%' }"
+                      :style="{ width: (kw.total_products > 0 ? (kw.detailed_products / kw.total_products) * 100 : 0) + '%' }"
                       style="height: 100%; background: var(--color-accent); border-radius: 3px;"
                     ></div>
+                  </div>
+                  <!-- Sub-label kelayakan data untuk kepatuhan skripsi -->
+                  <div style="display: flex; gap: 8px; font-size: 10px; color: var(--text-muted); margin-top: 6px;">
+                    <span>Layak (Clean): <strong style="color: #10b981;">{{ kw.valid_products || 0 }}</strong></span>
+                    <span style="color: rgba(255,255,255,0.1);">|</span>
+                    <span>Pencilan (Outlier): <strong style="color: #f59e0b;">{{ kw.outlier_products || 0 }}</strong></span>
+                    <span style="color: rgba(255,255,255,0.1);">|</span>
+                    <span>Pending: <strong style="color: #3b82f6;">{{ kw.pending_products || 0 }}</strong></span>
                   </div>
                 </td>
                 <td style="text-align: center;">

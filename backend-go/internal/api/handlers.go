@@ -399,19 +399,88 @@ func GetKeywordsHandler(c *gin.Context) {
 		CreatedAt        time.Time `json:"created_at"`
 		TotalProducts    int64     `json:"total_products"`
 		DetailedProducts int64     `json:"detailed_products"`
+		ValidProducts    int64     `json:"valid_products"`
+		OutlierProducts  int64     `json:"outlier_products"`
+		PendingProducts  int64     `json:"pending_products"`
+		FailedProducts   int64     `json:"failed_products"`
 	}
 
 	var results []KeywordResult
 	query := `
+		WITH latest_snapshots AS (
+			SELECT DISTINCT ON (product_id) product_id, price_shown, total_stock
+			FROM product_snapshots
+			ORDER BY product_id, scraped_at DESC
+		),
+		kw_bounds AS (
+			SELECT 
+				pk.keyword_id,
+				percentile_cont(0.25) WITHIN GROUP (ORDER BY ls.price_shown) as q1,
+				percentile_cont(0.75) WITHIN GROUP (ORDER BY ls.price_shown) as q3,
+				percentile_cont(0.05) WITHIN GROUP (ORDER BY ls.price_shown) as p5
+			FROM product_keywords pk
+			JOIN products p ON pk.product_id = p.id
+			JOIN latest_snapshots ls ON p.id = ls.product_id
+			WHERE ls.price_shown > 0 AND p.has_detail = true
+			GROUP BY pk.keyword_id
+		),
+		kw_bounds_processed AS (
+			SELECT
+				keyword_id,
+				q1,
+				q3,
+				p5,
+				(q3 - q1) as iqr,
+				CASE 
+					WHEN (q1 - 1.5 * (q3 - q1)) < p5 THEN p5 
+					ELSE (q1 - 1.5 * (q3 - q1)) 
+				END as lower_bound,
+				(q3 + 1.5 * (q3 - q1)) as upper_bound
+			FROM kw_bounds
+		),
+		product_status AS (
+			SELECT 
+				pk.keyword_id,
+				p.id as product_id,
+				p.has_detail,
+				p.failure_reason,
+				ls.price_shown,
+				ls.total_stock,
+				bp.lower_bound,
+				bp.upper_bound,
+				CASE 
+					WHEN p.has_detail = true AND (
+						ls.price_shown <= 0 OR 
+						ls.total_stock > 100000 OR 
+						(bp.lower_bound IS NOT NULL AND (ls.price_shown < bp.lower_bound OR ls.price_shown > bp.upper_bound))
+					) THEN 1 
+					ELSE 0 
+				END as is_outlier,
+				CASE 
+					WHEN p.has_detail = false AND (p.failure_reason IS NULL OR p.failure_reason = '') THEN 1 
+					ELSE 0 
+				END as is_pending,
+				CASE 
+					WHEN p.has_detail = false AND p.failure_reason IS NOT NULL AND p.failure_reason != '' THEN 1 
+					ELSE 0 
+				END as is_failed
+			FROM product_keywords pk
+			JOIN products p ON pk.product_id = p.id
+			LEFT JOIN latest_snapshots ls ON p.id = ls.product_id
+			LEFT JOIN kw_bounds_processed bp ON pk.keyword_id = bp.keyword_id
+		)
 		SELECT 
 			sk.id, 
 			sk.keyword, 
 			sk.created_at,
-			COUNT(pk.product_id) as total_products,
-			COALESCE(SUM(CASE WHEN p.has_detail = true THEN 1 ELSE 0 END), 0) as detailed_products
+			COUNT(ps.product_id) as total_products,
+			COALESCE(SUM(CASE WHEN ps.has_detail = true THEN 1 ELSE 0 END), 0) as detailed_products,
+			COALESCE(SUM(CASE WHEN ps.has_detail = true AND ps.is_outlier = 0 THEN 1 ELSE 0 END), 0) as valid_products,
+			COALESCE(SUM(ps.is_outlier), 0) as outlier_products,
+			COALESCE(SUM(ps.is_pending), 0) as pending_products,
+			COALESCE(SUM(ps.is_failed), 0) as failed_products
 		FROM search_keywords sk
-		LEFT JOIN product_keywords pk ON sk.id = pk.keyword_id
-		LEFT JOIN products p ON pk.product_id = p.id
+		LEFT JOIN product_status ps ON sk.id = ps.keyword_id
 		GROUP BY sk.id, sk.keyword, sk.created_at
 		ORDER BY sk.created_at DESC
 	`
