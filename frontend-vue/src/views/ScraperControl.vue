@@ -260,27 +260,12 @@
                       Detail
                     </UiButton>
                     <UiButton 
-                      variant="secondary" 
-                      @click="retriggerSearch(kw.keyword)"
-                      style="padding: 5px 10px; font-size: 11px;"
-                    >
-                      Cari Ulang
-                    </UiButton>
-                    <UiButton 
                       variant="primary" 
                       :disabled="kw.detailed_products === kw.total_products || detailLoading"
                       @click="triggerScrapeByKeyword(kw.id)"
                       style="padding: 5px 10px; font-size: 11px;"
                     >
                       Tarik Sisa
-                    </UiButton>
-                    <UiButton 
-                      variant="secondary" 
-                      :disabled="detailLoading"
-                      @click="triggerScrapeByKeyword(kw.id, true)"
-                      style="padding: 5px 10px; font-size: 11px; border-color: rgba(245, 158, 11, 0.5); color: rgba(245, 158, 11, 0.9);"
-                    >
-                      Ambil Ulang Detail
                     </UiButton>
                   </div>
                 </td>
