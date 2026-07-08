@@ -61,7 +61,7 @@ def fetch_product_data(conn, keyword_id):
         ORDER BY product_id, scraped_at DESC
     ) s ON s.product_id = p.id
     LEFT JOIN shops sh ON sh.id = p.shop_id
-    WHERE pk.keyword_id = %s AND s.price_shown > 0
+    WHERE pk.keyword_id = %s AND s.price_shown > 0 AND p.has_detail = true
     """
     cur.execute(query, (keyword_id,))
     rows = cur.fetchall()

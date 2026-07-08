@@ -32,17 +32,9 @@ def remove_price_outliers(df):
         print("INFO: Data terlalu sedikit (< 4) untuk filter IQR. Outlier filter dilewati.")
         return df
 
-    # 1. Filter out stock outliers (> 100000 Pcs)
-    if 'total_stock' in df.columns:
-        initial_stock_size = len(df)
-        df = df[df['total_stock'] <= 100000].copy()
-        stock_dropped = initial_stock_size - len(df)
-        if stock_dropped > 0:
-            print(f"INFO: Dibuang {stock_dropped} produk dengan stok berlebih (> 100000 Pcs).")
+    initial_size = len(df)
 
-    if len(df) < 4:
-        return df
-
+    # Hitung batas kuartil harga IQR + P5 pada sampel data asli yang utuh (menghindari pre-filtering bias)
     q25 = df['price_shown'].quantile(0.25)
     q75 = df['price_shown'].quantile(0.75)
     p5 = df['price_shown'].quantile(0.05) # 5th percentile (cheapest 5% to exclude accessories)
@@ -52,13 +44,21 @@ def remove_price_outliers(df):
     if lower_bound < p5:
         lower_bound = p5
     upper_bound = q75 + 1.5 * iqr
+
+    # Terapkan filter harga wajar
+    price_mask = (df['price_shown'] >= lower_bound) & (df['price_shown'] <= upper_bound)
     
-    initial_size = len(df)
-    df_cleaned = df[(df['price_shown'] >= lower_bound) & (df['price_shown'] <= upper_bound)].copy()
+    # Terapkan filter batas stok logis (<= 100000 Pcs)
+    stock_mask = pd.Series(True, index=df.index)
+    if 'total_stock' in df.columns:
+        stock_mask = df['total_stock'] <= 100000
+
+    # Data layak (clean) wajib memenuhi kedua kriteria di atas secara bersamaan
+    df_cleaned = df[price_mask & stock_mask].copy()
     final_size = len(df_cleaned)
     dropped_count = initial_size - final_size
     
-    print(f"--- [PEMBERSIHAN OUTLIER IQR + PERSENTIL] ---")
+    print(f"--- [PEMBERSIHAN OUTLIER IQR + PERSENTIL (SINKRON)] ---")
     print(f"Q1 (25th): Rp{q25:,.2f} | Q3 (75th): Rp{q75:,.2f}")
     print(f"IQR: Rp{iqr:,.2f}")
     print(f"Batas Bawah (P5 Capped): Rp{lower_bound:,.2f} | Batas Atas: Rp{upper_bound:,.2f}")
