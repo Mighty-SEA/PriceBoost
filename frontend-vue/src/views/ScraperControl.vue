@@ -297,13 +297,27 @@
           <p style="font-size: 13px; color: var(--text-secondary);">Belum ada produk yang terdaftar untuk kata kunci ini.</p>
         </div>
         <div v-else>
+          <!-- Alert status pemrosesan tarik ulang kategori -->
+          <UiAlert v-if="detailMessage" :type="detailSuccess ? 'success' : 'error'" style="margin-bottom: 15px;">
+            {{ detailMessage }}
+          </UiAlert>
+
           <!-- Tampilan Ringkasan Statistik Deskriptif Kategori -->
           <UiCard :title="'Statistik Deskriptif Kategori: ' + (selectedKeyword?.keyword || '')" style="margin-bottom: 20px; background: rgba(255, 255, 255, 0.015);">
             <!-- Informasi Progress Data Kategori -->
-            <div style="display: flex; gap: 20px; margin-bottom: 16px; font-size: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; color: var(--text-secondary);">
+            <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 16px; font-size: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; color: var(--text-secondary);">
               <div>Total Produk: <strong style="color: var(--text-primary);">{{ selectedKeyword?.total_products }}</strong></div>
               <div>PDP Ready (Terunduh): <strong style="color: #10b981;">{{ selectedKeyword?.detailed_products }}</strong> <span style="font-size: 10px; color: var(--text-muted);">({{ selectedKeyword?.total_products > 0 ? Math.round((selectedKeyword?.detailed_products / selectedKeyword?.total_products) * 100) : 0 }}%)</span></div>
               <div>PDP Pending: <strong style="color: var(--color-danger);">{{ selectedKeyword?.total_products - selectedKeyword?.detailed_products }}</strong></div>
+              
+              <UiButton 
+                variant="secondary"
+                :disabled="detailLoading"
+                @click="triggerScrapeByKeyword(selectedKeyword?.id, true)"
+                style="margin-left: auto; padding: 4px 10px; font-size: 11px; display: flex; align-items: center; gap: 4px; border-color: rgba(245, 158, 11, 0.4); color: #f59e0b;"
+              >
+                ↻ Tarik Ulang Seluruh Detail & Gambar Kategori
+              </UiButton>
             </div>
             <div class="table-container" style="margin-top: 0; border: none; background: transparent; overflow-x: auto;">
               <table class="custom-table" style="font-size: 11px; text-align: left; min-width: 600px;">
