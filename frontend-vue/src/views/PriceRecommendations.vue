@@ -116,10 +116,26 @@
               </div>
 
               <!-- Recommendation Footer Stats -->
-              <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 12px; margin-bottom: 20px;">
-                <span>
-                  Tingkat Keyakinan (R²): <strong style="color: var(--color-success);">{{ getRecommendation(kw.id).confidence_score.toFixed(1) }}%</strong>
-                </span>
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 12px; margin-bottom: 20px;">
+                <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+                  <span>
+                    Tingkat Keyakinan (R²): <strong style="color: var(--color-success);">{{ getRecommendation(kw.id).confidence_score.toFixed(1) }}%</strong>
+                  </span>
+                  <template v-if="parseMetrics(getRecommendation(kw.id).log_output)">
+                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                    <span>
+                      MAE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).mae }}</strong>
+                    </span>
+                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                    <span>
+                      MAPE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).mape }}</strong>
+                    </span>
+                    <span style="color: rgba(255, 255, 255, 0.1);">|</span>
+                    <span>
+                      RMSE: <strong style="color: var(--text-primary);">{{ parseMetrics(getRecommendation(kw.id).log_output).rmse }}</strong>
+                    </span>
+                  </template>
+                </div>
                 <span>
                   Di-update: <strong>{{ formatDateTime(getRecommendation(kw.id).updated_at) }}</strong>
                 </span>
@@ -426,6 +442,21 @@ const formatDateTime = (dateStr) => {
   const d = new Date(dateStr)
   return d.toLocaleDateString('id-ID', { month: 'short', day: 'numeric' }) + ' ' + 
          d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+const parseMetrics = (logOutput) => {
+  if (!logOutput) return null
+  const maeMatch = logOutput.match(/MAE \(Mean Absolute Error\)\s*:\s*(Rp[\d,.]+)/i)
+  const rmseMatch = logOutput.match(/RMSE \(Root Mean Sq\. Error\)\s*:\s*(Rp[\d,.]+)/i)
+  const mapeMatch = logOutput.match(/MAPE \(Mean Abs\. Pct\. Error\)\s*:\s*([\d.]+%)/i)
+  
+  if (!maeMatch && !rmseMatch && !mapeMatch) return null
+
+  return {
+    mae: maeMatch ? maeMatch[1] : '-',
+    rmse: rmseMatch ? rmseMatch[1] : '-',
+    mape: mapeMatch ? mapeMatch[1] : '-'
+  }
 }
 
 onMounted(async () => {
