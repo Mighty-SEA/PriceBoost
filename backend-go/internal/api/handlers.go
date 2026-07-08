@@ -191,7 +191,9 @@ func GetProductsHandler(c *gin.Context) {
 
 	if keywordID != "" {
 		query := `
-			SELECT p.*, sh.name as shop_name, sh.city as shop_city, sh.rating as shop_rating,
+			SELECT p.id, p.shop_id, p.name, p.url, p.description, p.condition, p.min_order, 
+			       p.category, p.etalase, p.image_url, p.has_detail, p.failure_reason, p.created_at, p.updated_at,
+			       sh.name as shop_name, sh.city as shop_city, sh.rating as shop_rating,
 			       COALESCE(s.price_shown, p.price_shown) as price_shown, 
 			       COALESCE(s.price_original, p.price_original) as price_original, 
 			       COALESCE(s.discount_label, p.discount_label) as discount_label, 
@@ -216,7 +218,9 @@ func GetProductsHandler(c *gin.Context) {
 		err = db.DB.Raw(query, keywordID).Scan(&results).Error
 	} else {
 		query := `
-			SELECT p.*, sh.name as shop_name, sh.city as shop_city, sh.rating as shop_rating,
+			SELECT p.id, p.shop_id, p.name, p.url, p.description, p.condition, p.min_order, 
+			       p.category, p.etalase, p.image_url, p.has_detail, p.failure_reason, p.created_at, p.updated_at,
+			       sh.name as shop_name, sh.city as shop_city, sh.rating as shop_rating,
 			       COALESCE(s.price_shown, p.price_shown) as price_shown, 
 			       COALESCE(s.price_original, p.price_original) as price_original, 
 			       COALESCE(s.discount_label, p.discount_label) as discount_label, 
