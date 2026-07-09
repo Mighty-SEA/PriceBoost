@@ -455,11 +455,14 @@ Berikut adalah daftar endpoints REST API yang diekspos oleh server backend Go:
 | `GET` | `/api/session` | Mengecek status dan mengambil cookie Tokopedia aktif. | Ya |
 | `POST` | `/api/session` | Mengunggah session cookie baru dari browser. | Ya |
 | `POST` | `/api/scrape/search` | Memicu scraping halaman pencarian Tokopedia (GraphQL). | Ya |
+| `POST` | `/api/scrape/detail` | Memicu background scraper ulasan detail PDP secara global. | Ya |
 | `POST` | `/api/scrape/detail/keyword` | Memicu background scraper ulasan detail PDP per keyword (bisa force-refresh). | Ya |
 | `GET` | `/api/scrape/status` | Mengecek status proses background scraping yang sedang berjalan. | Ya |
 | `GET` | `/api/scrape/keywords` | Mengambil list keyword terdaftar beserta progress detail PDP. | Ya |
 | `DELETE` | `/api/scrape/keywords/:id` | Menghapus transaksional kata kunci, data produk yatim, log batch, dan hasil AI. | Ya |
+| `GET` | `/api/scrape/batches` | Mengambil daftar riwayat seluruh batch log scraping. | Ya |
 | `GET` | `/api/products` | Mengambil daftar produk (mendukung filter `keyword_id`). | Ya |
+| `GET` | `/api/products/history` | Mengambil log riwayat perubahan harga produk (snapshots). | Ya |
 | `POST` | `/api/products/:id/re-fetch` | Menarik ulang detail produk & gambar tunggal secara instan untuk refresh token CDN. | Ya |
 | `POST` | `/api/ml/optimize` | Memicu proses training AI XGBoost per keyword. | Ya |
 | `GET` | `/api/ml/recommendations` | Mengambil rekomendasi harga yang dihasilkan oleh model XGBoost. | Ya |
