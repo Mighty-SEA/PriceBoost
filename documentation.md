@@ -345,7 +345,30 @@ Menyimpan hasil perhitungan optimasi harga AI per kata kunci pencarian.
 * `confidence_score` (NUMERIC): Koefisien determinasi R² dalam persentase (10% - 99%).
 * `log_output` (TEXT): Log jejak konsol keluaran evaluasi ML Python.
 
-### F. Tabel `users`
+### F. Tabel `search_keywords`
+Menyimpan daftar kata kunci pencarian Tokopedia yang telah didaftarkan dalam sistem.
+* `id` (SERIAL, PK): Identifikasi unik kata kunci.
+* `keyword` (VARCHAR, UK): Kata/frasa kunci pencarian (misal: `'kemeja denim pria'`).
+* `created_at` (TIMESTAMP): Waktu kata kunci didaftarkan ke sistem.
+
+### G. Tabel `product_keywords`
+Tabel relasi jembatan (*junction table*) untuk memetakan hubungan *many-to-many* antara produk dengan kata kunci.
+* `product_id` (VARCHAR, PK, FK): Referensi ke tabel `products`.
+* `keyword_id` (INTEGER, PK, FK): Referensi ke tabel `search_keywords`.
+
+### H. Tabel `scrape_batches`
+Menyimpan batch log historis proses scraping yang berjalan di sistem.
+* `id` (SERIAL, PK): Identifikasi unik batch.
+* `batch_type` (VARCHAR): Tipe aktivitas scraping (`'search'` atau `'detail'`).
+* `target_keyword` (VARCHAR): Kata kunci target yang sedang diproses.
+* `start_at` (TIMESTAMP): Waktu batch scraping dimulai.
+* `end_at` (TIMESTAMP): Waktu batch scraping selesai.
+* `total_items` (INTEGER): Jumlah target produk dalam batch.
+* `processed_items` (INTEGER): Jumlah produk yang sukses diproses.
+* `status` (VARCHAR): Status proses batch (`'running'`, `'completed'`, atau `'failed'`).
+* `error_message` (TEXT): Pesan kesalahan jika batch gagal diselesaikan.
+
+### I. Tabel `users`
 Menyimpan data akun pengguna sistem untuk mekanisme autentikasi dan otorisasi hak akses (RBAC).
 * `id` (SERIAL, PK): Identitas pengguna unik.
 * `username` (VARCHAR, UK): Nama pengguna unik untuk kredensial login.
