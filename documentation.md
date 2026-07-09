@@ -164,11 +164,14 @@ PriceBoost/
 │   ├── src/
 │   │   ├── components/          # Komponen UI Reusable (Card, Button, Input)
 │   │   ├── composables/
-│   │   │   └── usePriceBoost.js # Shared State API & Actions
+│   │   │   ├── useAuth.js       # Manajemen sesi JWT, autentikasi, dan peran pengguna (RBAC)
+│   │   │   └── usePriceBoost.js # Shared State API & Actions (Scraper, Produk, & Statistik)
 │   │   ├── views/
-│   │   │   ├── DashboardOverview.vue  # Statistik Global & Overview
+│   │   │   ├── DashboardOverview.vue  # Statistik Global & Overview Grafik
+│   │   │   ├── LoginView.vue          # Halaman Login Akun Pengguna
 │   │   │   ├── PriceRecommendations.vue # AI Console Terminal & Recommender
-│   │   │   └── ScraperControl.vue     # Kontrol Scraping & Live Cookie Editor
+│   │   │   ├── ScraperControl.vue     # Kontrol Scraping & Live Cookie Editor
+│   │   │   └── UserManagement.vue     # Manajemen Akun & Hak Akses Pengguna (RBAC)
 │   │   ├── App.vue              # Main Layout & Sidebar Navigation
 │   │   ├── main.js
 │   │   └── style.css            # Desain System, Variable CSS, Tema Terang & Gelap
@@ -532,6 +535,52 @@ Antarmuka frontend PriceBoost dirancang mengikuti standar estetika modern (minim
 ### D. Visualisasi Dinamis Metrik & Hyperparameter Optimal
 * **Ekstraksi String Log Dinamis**: Halaman konsol rekomendasi harga (`PriceRecommendations.vue`) dilengkapi dengan parser Regex di sisi klien untuk membedah *log output* training dari basis data. Pemecahan ini secara dinamis mengekstrak metrik evaluasi regresi (MAE, MAPE, RMSE) serta parameter optimal hasil GridSearchCV (`max_depth`, `learning_rate`, `n_estimators`, `subsample`).
 * **Penyajian Grid Dasbor Monospace**: Metrik evaluasi model (MAE, MAPE, RMSE, R²) dan hyperparameter optimal disajikan dalam struktur tabel grid dasbor 5-kolom yang presisi, di mana setiap parameter memiliki label kecil di bagian atas dan nilai tebal di bawahnya, lengkap dengan media query responsif yang beralih ke 2-kolom pada perangkat mobile. Hal ini mempermudah pembacaan audit dan pelaporan data latih untuk kepentingan akademis skripsi tanpa perlu membuka log mentah.
+
+---
+
+## 12. FITUR DAN DESKRIPSI HALAMAN ANTARMUKA (FRONTEND PAGES)
+
+Aplikasi frontend PriceBoost terdiri dari 5 halaman utama (views) yang diintegrasikan dalam struktur Single Page Application (SPA). Berikut adalah rincian fungsionalitas dan konten setiap halaman secara faktual:
+
+### A. Halaman Login (`LoginView.vue`)
+* **Tujuan**: Membatasi akses sistem hanya untuk pengguna terdaftar melalui protokol keamanan stateless JWT.
+* **Konten & Komponen**:
+  - Formulir input kredensial (Username dan Password).
+  - Tombol toggle tema (Gelap/Terang) di pojok halaman.
+* **Proses Sistem**:
+  - Mengirimkan request POST ke `/api/auth/login`. Jika sukses, menyimpan token JWT di `localStorage` dan mereset status aplikasi menjadi terautentikasi.
+
+### B. Dashboard Overview (`DashboardOverview.vue`)
+* **Tujuan**: Menyajikan ikhtisar data hasil scraping secara global dalam bentuk visual.
+* **Konten & Komponen**:
+  - **4 Kartu Metrik Global**: Menampilkan total produk ter-scrape, jumlah merchant/toko unik yang terdeteksi, total snapshot historis harga, serta nilai rata-rata rating produk.
+  - **Grafik Tren Harga (ApexCharts)**: Menampilkan visualisasi rata-rata harga produk di pasar dari waktu ke waktu.
+  - **Distribusi Kategori Produk**: Visualisasi berupa diagram lingkaran/baris sebaran jumlah data produk per kata kunci.
+
+### C. Kontrol Scraper (`ScraperControl.vue`)
+* **Tujuan**: Mengelola parameter input scraping dan mengontrol proses background crawler.
+* **Konten & Komponen**:
+  - **Pengaturan Kata Kunci**: Input teks untuk menambahkan kata kunci pencarian baru dan tombol untuk menghapus kata kunci beserta seluruh relasi produknya.
+  - **Live Cookie Editor**: Kolom konfigurasi cookie Tokopedia (`_gcl_au`, `_SID_Tokopedia`, dll.) untuk otentikasi pencarian GraphQL.
+  - **Tabel Daftar Kata Kunci & Progres Data**: Menampilkan bar progres segmentasi PDP dinamis (Hijau untuk Layak/Clean, Oranye untuk Pencilan/Outlier, dan Merah untuk Pending/Belum detail) lengkap dengan jumlah angka riil di bawahnya.
+  - **Kontrol Batch**: Tombol "Detail" untuk membuka rincian, "Tarik Sisa" untuk melanjutkan scraping data pending, dan "Hapus" untuk menghapus data.
+
+### D. Rekomendasi Harga AI (`PriceRecommendations.vue`)
+* **Tujuan**: Menyediakan antarmuka interaktif untuk melatih model regresi XGBoost dan menganalisis sebaran harga pasar.
+* **Konten & Komponen**:
+  - **Kartu Hasil AI**: Menampilkan batas harga rekomendasi (Ekonomis/P25, Optimal/P50, Premium/P75).
+  - **Dashboard Grid Evaluasi (5-Kolom)**: Menampilkan skor koefisien determinasi ($R^2$), metrik kesalahan regresi (MAE, MAPE, RMSE), serta 4 lencana parameter optimal XGBoost (`n_estimators`, `max_depth`, `learning_rate`, `subsample`) hasil GridSearchCV.
+  - **Statistik Deskriptif Dataset**: Menyajikan tabel parameter statistik harga, stok, dan rating produk (Min, Max, Rata-rata, Standar Deviasi) dari dataset yang telah dibersihkan dari outlier.
+  - **Log Konsol Terminal**: Terminal teks reaktif yang menampilkan output *stdout* proses training Python ML secara langsung.
+  - **Tombol Aksi**: Tombol *Retrain Model AI* untuk melatih ulang model, dan tombol *Download Dataset (SPSS)* untuk mengekspor data ke file CSV terstruktur.
+
+### E. Manajemen User (`UserManagement.vue`)
+* **Tujuan**: Mengelola kredensial akun pengguna sistem berbasis kontrol akses RBAC.
+* **Konten & Komponen**:
+  - **Form Pembuatan Pengguna**: Pendaftaran username, password, dan penentuan peran (`Super Admin`, `Admin`, atau `User`).
+  - **Tabel Daftar Akun**: Daftar seluruh akun pengguna terdaftar beserta tanggal pembuatan.
+  - **Aksi Akun**: Tombol edit peran/password dan tombol hapus akun (dengan proteksi protektif di mana pengguna aktif tidak dapat menghapus akunnya sendiri).
+  - **Otorisasi Tampilan**: Menu ini hanya dirender dan dapat diakses jika peran pengguna adalah `Super Admin` atau `Admin`.
 
 ---
 *Dokumen ini merupakan panduan resmi struktur sistem aplikasi PriceBoost dan diperbarui secara berkala sesuai dengan versi rilis kode program terbaru.*
