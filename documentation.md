@@ -68,33 +68,40 @@ Proses ekstraksi data dilakukan menggunakan dua metode pendekatan:
    * **Session Cookie Browser**: Memanfaatkan session cookies aktif (termasuk token otentikasi) yang disalin dari browser pengguna nyata dan diunggah melalui antarmuka web.
    * **Dynamic Delay**: Menambahkan waktu jeda acak (*sleep*) antara $0.5$ hingga $1.5$ detik setelah setiap request untuk menghindari pemblokiran (*rate limiting*) oleh sistem keamanan Tokopedia (Cloudflare).
 
-#### Diagram Aktivitas Scraping (Scraping Activity Diagram)
-Berikut adalah alur aktivitas simulasi query GraphQL dan Colly DOM Parsing yang terjadi saat proses scraping berlangsung:
+#### Deskripsi Alur Aktivitas Scraping (Scraping Activity Flow)
+Proses scraping terbagi secara terstruktur ke dalam 4 kelompok tahapan utama dengan urutan aktivitas sebagai berikut:
 
-```mermaid
-flowchart TD
-    Start([Mulai Scraping]) --> CheckCookie{Cookie Aktif?}
-    CheckCookie -- Tidak --> ErrCookie[Error: Session Cookie Diperlukan] --> End([Selesai])
-    CheckCookie -- Ya --> Phase1[Phase 1: Search Scrape GraphQL]
-    Phase1 --> SendGQL[Kirim POST ke GQL Tokopedia V5 Query]
-    SendGQL --> ParseGQL[Parse Response JSON]
-    ParseGQL --> LoopProducts{Loop Produk Hasil Search}
-    
-    LoopProducts -- Selesai Loop --> Phase2[Phase 2: Detail Scrape PDP Colly]
-    LoopProducts -- Ambil Produk --> SaveBasic[Simpan Data Dasar Produk di DB] --> LoopProducts
-    
-    Phase2 --> FetchDetail{Ambil Produk Belum Detail}
-    FetchDetail -- Tidak Ada --> CompleteBatch[Update Batch Status ke Completed] --> End
-    FetchDetail -- Ada --> Delay[Dynamic Delay 0.5s - 1.5s]
-    Delay --> SendColly[Kirim GET ke URL Produk via Colly Go]
-    SendColly --> CheckResponse{HTTP 200?}
-    
-    CheckResponse -- Tidak --> LogFail[Simpan Failure Reason di DB] --> FetchDetail
-    CheckResponse -- Ya --> ParseDOM[Parse DOM HTML via CSS Selectors]
-    ParseDOM --> VariantFilter[Terapkan Variant Price Thresholding]
-    VariantFilter --> Anonymize[Anonimisasi Nama & Avatar Toko CRC32]
-    Anonymize --> SaveSnapshot[Simpan Snapshots & Update has_detail = true] --> FetchDetail
-```
+##### 1. Tahap Inisialisasi & Validasi Sesi (Aktor: User & Backend API)
+1. **Pemicuan Aktivitas**: Pengguna menekan tombol "Detail" atau "Tarik Sisa" pada halaman antarmuka web (Frontend).
+2. **Pengiriman Request**: Frontend mengirimkan request POST ke backend Go (`/api/scrape/detail/keyword` atau `/api/scrape/search`).
+3. **Pemeriksaan Cookie**: Backend memeriksa keberadaan dan keaktifan session cookie Tokopedia di tabel `sessions`.
+   * **Kondisi A (Cookie Kosong/Tidak Valid)**: Sistem menghentikan proses, mencatat error, dan mengirimkan pesan balik ke Frontend: *"Session Cookie Diperlukan"*.
+   * **Kondisi B (Cookie Aktif)**: Sistem melanjutkan ke Tahap Pencarian.
+
+##### 2. Tahap 1: Pencarian Produk (Aktor: Scraper Engine V5 & Database)
+4. **Query GraphQL**: Scraper mengirimkan request POST ke API resmi Tokopedia GraphQL (`SearchProductV5Query`) menggunakan session cookie yang valid.
+5. **Penerimaan JSON**: Sistem menerima payload respon berupa dokumen JSON terstruktur.
+6. **Ekstraksi Awal**: Parser mengekstrak informasi dasar produk (ID, Nama, URL, Harga Asli, Harga Coret, Diskon, Rating Rata-rata, Nama Toko).
+7. **Penyimpanan Awal**: Sistem menyimpan data dasar produk tersebut ke tabel `products` di database dengan status `has_detail = false`.
+
+##### 3. Tahap 2: Pengambilan Detail Produk (Aktor: Colly Engine & Parser Backend)
+8. **Looping Antrean**: Sistem mengambil daftar produk yang memiliki flag `has_detail = false` dalam kata kunci terkait.
+9. **Jeda Waktu Acak (Dynamic Delay)**: Sebelum mengirimkan request ke setiap produk, sistem menerapkan waktu jeda acak (0.5 s/d 1.5 detik) untuk menyamarkan aktivitas bot (Anti-Bot Bypass).
+10. **Unduh DOM HTML**: Library Colly Go mengirimkan request GET HTTP ke URL detail produk (*Product Detail Page* / PDP).
+11. **Pengecekan Respon (HTTP 200)**:
+    * **Kondisi A (Gagal/Error)**: Jika respon bukan 200, sistem mencatat pesan kegagalan pada kolom `failure_reason` di tabel `products`, lalu lanjut ke produk berikutnya.
+    * **Kondisi B (Sukses 200)**: Sistem memproses dokumen HTML menggunakan CSS Selector.
+12. **Ekstraksi Data Mendalam**: Pengekstrakan data stok gudang (`total_stock`), jumlah favorit (`wishlist_count`), ulasan terperinci bintang 1-5, dan daftar varian produk.
+13. **Penyaringan Varian (Variant Price Thresholding)**:
+    * Mencari harga varian tertinggi ($P_{\text{max}}$).
+    * Menyaring varian dengan harga di bawah 40% dari $P_{\text{max}}$ (membuang harga umpan aksesoris).
+    * Mengambil nilai minimum dari varian yang valid sebagai harga jual representatif produk.
+14. **Anonimisasi Merchant**: Mengamankan data toko secara instan (mengubah nama asli toko menjadi kode CRC32 unik, mengaburkan subdomain URL, dan membuang avatar gambar toko).
+
+##### 4. Tahap Finalisasi & Persistensi (Aktor: Database & Frontend)
+15. **Pencatatan Snapshot**: Sistem menyimpan statistik dinamis produk ke tabel `product_snapshots` dan memperbarui flag produk menjadi `has_detail = true`.
+16. **Penyelesaian Batch**: Jika seluruh antrean selesai, sistem memperbarui status pada tabel `scrape_batches` menjadi `'completed'`.
+17. **Pembaruan UI**: Backend mengirimkan log status terakhir ke browser klien, dan halaman antarmuka memperbarui diagram serta indikator progres data menjadi Hijau (Clean).
 
 #### C. Etika Penelitian & Anonimisasi Data Merchant
 Untuk memenuhi kepatuhan etika penelitian ilmiah dan menjaga privasi pihak ketiga (Tokopedia & merchant/penjual), sistem PriceBoost mematuhi prinsip anonimisasi data sensitif:
