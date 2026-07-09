@@ -58,9 +58,9 @@ Data yang digunakan dalam penelitian ini adalah **data primer**. Data dikumpulka
 ### B. Metode / Teknik Scraping
 Proses ekstraksi data dilakukan menggunakan dua metode pendekatan:
 1. **GraphQL API Query Simulation (Tahap Search)**:
-   * Mensimulasikan request `POST` HTTP ke endpoint API GraphQL resmi Tokopedia (`https://gql.tokopedia.com/graphql`).
-   * Mengirimkan payload query `SearchProductQueryV4` dengan variabel kata kunci pencarian.
-   * Metode ini mengembalikan data produk berformat JSON terstruktur secara instan tanpa melakukan rendering layout halaman web, menjadikannya **sangat cepat dan hemat bandwidth**.
+    * Mensimulasikan request `POST` HTTP ke endpoint API GraphQL resmi Tokopedia (`https://gql.tokopedia.com/graphql/SearchProductV5Query`).
+    * Mengirimkan payload query `SearchProductV5Query` dengan variabel kata kunci pencarian.
+    * Metode ini mengembalikan data produk berformat JSON terstruktur secara instan tanpa melakukan rendering layout halaman web, menjadikannya **sangat cepat dan hemat bandwidth**.
 2. **DOM Parsing & CSS Selector Extraction (Tahap Detail PDP)**:
    * Mengunduh dokumen HTML halaman detail produk (*Product Detail Page* / PDP) secara asinkron menggunakan library **Colly** (Go).
    * Membedah struktur *Document Object Model* (DOM) dan mengekstrak data spesifik (stok, wishlist, ulasan bintang 1-5, dan varian) menggunakan **CSS Selector** penunjuk kelas atau ID HTML.
