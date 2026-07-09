@@ -68,6 +68,34 @@ Proses ekstraksi data dilakukan menggunakan dua metode pendekatan:
    * **Session Cookie Browser**: Memanfaatkan session cookies aktif (termasuk token otentikasi) yang disalin dari browser pengguna nyata dan diunggah melalui antarmuka web.
    * **Dynamic Delay**: Menambahkan waktu jeda acak (*sleep*) antara $0.5$ hingga $1.5$ detik setelah setiap request untuk menghindari pemblokiran (*rate limiting*) oleh sistem keamanan Tokopedia (Cloudflare).
 
+#### Diagram Aktivitas Scraping (Scraping Activity Diagram)
+Berikut adalah alur aktivitas simulasi query GraphQL dan Colly DOM Parsing yang terjadi saat proses scraping berlangsung:
+
+```mermaid
+flowchart TD
+    Start([Mulai Scraping]) --> CheckCookie{Cookie Aktif?}
+    CheckCookie -- Tidak --> ErrCookie[Error: Session Cookie Diperlukan] --> End([Selesai])
+    CheckCookie -- Ya --> Phase1[Phase 1: Search Scrape GraphQL]
+    Phase1 --> SendGQL[Kirim POST ke GQL Tokopedia V5 Query]
+    SendGQL --> ParseGQL[Parse Response JSON]
+    ParseGQL --> LoopProducts{Loop Produk Hasil Search}
+    
+    LoopProducts -- Selesai Loop --> Phase2[Phase 2: Detail Scrape PDP Colly]
+    LoopProducts -- Ambil Produk --> SaveBasic[Simpan Data Dasar Produk di DB] --> LoopProducts
+    
+    Phase2 --> FetchDetail{Ambil Produk Belum Detail}
+    FetchDetail -- Tidak Ada --> CompleteBatch[Update Batch Status ke Completed] --> End
+    FetchDetail -- Ada --> Delay[Dynamic Delay 0.5s - 1.5s]
+    Delay --> SendColly[Kirim GET ke URL Produk via Colly Go]
+    SendColly --> CheckResponse{HTTP 200?}
+    
+    CheckResponse -- Tidak --> LogFail[Simpan Failure Reason di DB] --> FetchDetail
+    CheckResponse -- Ya --> ParseDOM[Parse DOM HTML via CSS Selectors]
+    ParseDOM --> VariantFilter[Terapkan Variant Price Thresholding]
+    VariantFilter --> Anonymize[Anonimisasi Nama & Avatar Toko CRC32]
+    Anonymize --> SaveSnapshot[Simpan Snapshots & Update has_detail = true] --> FetchDetail
+```
+
 #### C. Etika Penelitian & Anonimisasi Data Merchant
 Untuk memenuhi kepatuhan etika penelitian ilmiah dan menjaga privasi pihak ketiga (Tokopedia & merchant/penjual), sistem PriceBoost mematuhi prinsip anonimisasi data sensitif:
 1. **Anonimisasi Nama Toko (Shop Name)**: Nama asli toko tidak pernah ditampilkan di antarmuka pengguna dan tidak disimpan dalam database. Pada tingkat hulu parser scraper, nama toko riil langsung disamarkan secara algoritmis menjadi kode pengenal unik (seperti `Merchant_shop_gql_xxxx` atau `Merchant_1a2b3c4d` menggunakan checksum CRC32).
