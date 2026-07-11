@@ -125,6 +125,7 @@ func main() {
 			authGroup.POST("/ml/optimize", api.TriggerMLOptimizeHandler)
 			authGroup.GET("/ml/recommendations", api.GetPriceRecommendationsHandler)
 			authGroup.GET("/ml/dataset/download", api.DownloadDatasetHandler)
+			authGroup.GET("/ml/correlation", api.GetCorrelationMatrixHandler)
 
 			// User Management Routes (Restricted to Super Admin & Admin)
 			userGroup := authGroup.Group("/users")

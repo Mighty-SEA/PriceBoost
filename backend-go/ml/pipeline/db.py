@@ -68,15 +68,18 @@ def fetch_product_data(conn, keyword_id):
     cur.close()
     return rows
 
-def save_price_recommendation(conn, keyword_id, keyword_name, low_price, optimal_price, high_price, confidence_score):
+def save_price_recommendation(conn, keyword_id, keyword_name, low_price, optimal_price, high_price, confidence_score, feature_importances):
     """Menyimpan hasil perhitungan harga wajar AI ke database"""
+    import json
     from datetime import datetime
     cur = conn.cursor()
     
     now = datetime.now()
+    importances_json = json.dumps(feature_importances)
+    
     upsert_query = """
-    INSERT INTO price_recommendations (keyword_id, keyword_name, low_price, optimal_price, high_price, confidence_score, updated_at)
-    VALUES (%s, %s, %s, %s, %s, %s, %s)
+    INSERT INTO price_recommendations (keyword_id, keyword_name, low_price, optimal_price, high_price, confidence_score, feature_importances, updated_at)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
     ON CONFLICT (keyword_id) 
     DO UPDATE SET 
         keyword_name = EXCLUDED.keyword_name,
@@ -84,6 +87,7 @@ def save_price_recommendation(conn, keyword_id, keyword_name, low_price, optimal
         optimal_price = EXCLUDED.optimal_price,
         high_price = EXCLUDED.high_price,
         confidence_score = EXCLUDED.confidence_score,
+        feature_importances = EXCLUDED.feature_importances,
         updated_at = EXCLUDED.updated_at
     """
     try:
@@ -94,6 +98,7 @@ def save_price_recommendation(conn, keyword_id, keyword_name, low_price, optimal
             float(optimal_price), 
             float(high_price), 
             float(confidence_score), 
+            importances_json,
             now
         ))
         conn.commit()

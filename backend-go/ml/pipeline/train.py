@@ -1,5 +1,6 @@
 # train.py - Splitting, Tuning (GridSearchCV), Training & Evaluasi Model
 
+import json
 import numpy as np
 import xgboost as xgb
 from sklearn.model_selection import train_test_split, GridSearchCV
@@ -90,6 +91,14 @@ def train_and_evaluate(X, y):
     if np.isnan(confidence):
         confidence = 65.0
         
+    # Ekstrak feature importances
+    importances = {}
+    try:
+        raw_importances = model.feature_importances_.tolist()
+        importances = dict(zip(X.columns, raw_importances))
+    except Exception as e:
+        print(f"WARNING: Gagal mengambil feature importances ({str(e)})")
+        
     # Print out metrik evaluasi ke konsol agar terbaca di logs frontend
     print(f"--- [METRIK EVALUASI MODEL XGBOOST] ---")
     print(f"Jumlah Sampel Terolah (N): {n_samples}")
@@ -98,10 +107,12 @@ def train_and_evaluate(X, y):
     print(f"MAPE (Mean Abs. Pct. Error): {mape:.2f}%")
     print(f"R^2 Score (Koef. Determinasi): {r2:.4f}")
     print(f"---------------------------------------")
+    print(f"FEATURE_IMPORTANCES_JSON: {json.dumps(importances)}")
+    print(f"---------------------------------------")
     print(f"P25 (Harga Ekonomis)  : Rp{low_price:,.2f}")
     print(f"P50 (Harga Optimal)   : Rp{optimal_price:,.2f}")
     print(f"P75 (Harga Premium)   : Rp{high_price:,.2f}")
     print(f"Model Confidence      : {confidence:.2f}%")
     print(f"---------------------------------------")
     
-    return low_price, optimal_price, high_price, confidence
+    return low_price, optimal_price, high_price, confidence, importances

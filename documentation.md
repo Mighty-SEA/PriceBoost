@@ -78,7 +78,7 @@ Proses scraping terbagi secara terstruktur ke dalam 4 kelompok tahapan utama den
    * **Kondisi A (Cookie Kosong/Tidak Valid)**: Sistem menghentikan proses, mencatat error, dan mengirimkan pesan balik ke Frontend: *"Session Cookie Diperlukan"*.
    * **Kondisi B (Cookie Aktif)**: Sistem melanjutkan ke Tahap Pencarian.
 
-##### 2. Tahap 1: Pencarian Produk (Aktor: Scraper Engine V5 & Database)
+##### 2. Tahap 1: Pencarian Produk (Aktor: Scraper Engine (Go) & Database)
 4. **Query GraphQL**: Scraper mengirimkan request POST ke API resmi Tokopedia GraphQL (`SearchProductV5Query`) menggunakan session cookie yang valid.
 5. **Penerimaan JSON**: Sistem menerima payload respon berupa dokumen JSON terstruktur.
 6. **Ekstraksi Awal**: Parser mengekstrak informasi dasar produk (ID, Nama, URL, Harga Asli, Harga Coret, Diskon, Rating Rata-rata, Nama Toko).
@@ -119,7 +119,7 @@ Untuk menghindari kegagalan pemuatan gambar produk akibat proteksi keamanan CDN 
 ### E. Variabel Penelitian: Variabel Independen (X) & Dependen (Y)
 * **Variabel Dependen ($Y$)** / Target Regresi:
   * **$Y$**: `price_shown` (Harga tertera produk di pasar dalam satuan Rupiah).
-* **Variabel Independen ($X$)** / Fitur Prediktor Aktif (12 Fitur):
+* **Variabel Independen ($X$)** / Fitur Prediktor Aktif (11 Fitur):
   1. **$X_1$ (`condition_val`)**: Kondisi barang (Skala Biner: 1 = Baru, 0 = Bekas).
   2. **$X_2$ (`min_order`)**: Batas minimum pemesanan unit (Unit).
   3. **$X_3$ (`total_stock`)**: Jumlah stok produk yang tersedia (Unit).
@@ -131,13 +131,28 @@ Untuk menghindari kegagalan pemuatan gambar produk akibat proteksi keamanan CDN 
   9. **$X_9$ (`rating_star_1`)**: Jumlah ulasan produk bintang 1.
   10. **$X_{10}$ (`total_rating_count`)**: Akumulasi total ulasan lengkap bintang 1-5 (Indikator volume transaksi penjualan).
   11. **$X_{11}$ (`total_variants`)**: Jumlah variasi produk yang ditawarkan (Pilihan model/warna/ukuran).
-  12. **$X_{12}$ (`shop_reviews`)**: Reputasi toko / total ulasan toko secara keseluruhan (Indikator volume transaksi seller).
 
 > [!NOTE]
 > **Catatan Pengecualian Variabel (Academic Note)**:
-> Variabel jumlah wishlist (`wishlist_count`) dan rata-rata rating toko (`shop_rating`) dikumpulkan di database untuk keperluan kelengkapan data primer. Namun, **keduanya dikecualikan dari fitur prediktor model XGBoost** karena alasan berikut:
-> 1. **`wishlist_count`**: Ketersediaan data di halaman Tokopedia sangat tidak konsisten (banyak disembunyikan oleh sistem Tokopedia untuk produk tertentu), sehingga berisiko tinggi merusak data latih dengan banyak nilai kosong (*sparse data*).
+> Variabel jumlah wishlist (`wishlist_count`), rata-rata rating toko (`shop_rating`), dan ulasan toko (`shop_reviews`) dikumpulkan di database untuk keperluan kelengkapan data primer. Namun, **ketiganya dikecualikan dari fitur prediktor model XGBoost** karena alasan berikut:
+> 1. **`wishlist_count`**: Ketersediaan data di halaman Tokopedia sangat tidak konsisten (banyak disembunyikan oleh Tokopedia untuk produk tertentu), sehingga berisiko tinggi merusak data latih dengan banyak nilai kosong (*sparse data*).
 > 2. **`shop_rating`**: Memiliki tingkat variansi (*variance*) yang terlalu rendah (hampir seluruh merchant aktif Tokopedia terkonsentrasi di nilai 4.7 s/d 4.9), sehingga kurang memberikan nilai bobot informasi yang berarti bagi model XGBoost dalam memproyeksikan harga pasar produk.
+> 3. **`shop_reviews`**: Nilai ulasan toko secara keseluruhan (`total_reviews`) tidak dapat diperoleh secara konsisten melalui parser DOM PDP e-commerce pada sampel aktif, menghasilkan nilai konstan 0 pada database (variansi nol). Memasukkan variabel konstan tanpa variabilitas ke dalam model regresi tidak memberikan kontribusi bobot informasi bagi algoritma *gradient boosting*.
+
+
+
+### F. Matriks Korelasi Pearson Global
+Untuk memverifikasi arah dan kekuatan hubungan linear antar variabel numerik utama (sebagai landasan analisis multikolinieritas dalam pengujian regresi skripsi), sistem menyediakan fungsi kalkulasi **Matriks Korelasi Pearson** secara terpadu.
+* **Rumus Koefisien Korelasi ($r$)**:
+  $$r_{xy} = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum (x_i - \bar{x})^2 \sum (y_i - \bar{y})^2}}$$
+* **6 Variabel yang Dianalisis**: Harga Jual (`price_shown`), Batas Order (`min_order`), Stok (`total_stock`), Rating Produk (`rating`), Volume Ulasan (`total_rating_count`), dan Jumlah Varian (`total_variants`).
+* **Metode Penggabungan Multi-Kategori**: Pengguna dapat memilih kata kunci kategori mana saja untuk disatukan dalam analisis. Sebelum digabungkan, sistem backend akan **menyaring outlier harga secara sinkron per kata kunci terlebih dahulu** (menggunakan batas IQR + P5 masing-masing kata kunci) untuk menghindari bias skala harga antar kategori produk yang berbeda, sehingga menjamin hasil korelasi yang valid secara statistik.
+
+### G. Feature Importance (Tingkat Kepentingan Fitur) XGBoost
+Untuk memberikan penjelasan interpretasi model (*model explainability*) yang kuat pada sidang skripsi, sistem mengukur kontribusi relatif masing-masing variabel prediktor melalui nilai **Feature Importance** bawaan dari algoritma XGBoost Regressor.
+* **Metode Pengukuran (Gain/Weight)**: Skor pentingnya fitur didasarkan pada kontribusi rata-rata setiap fitur dalam mengurangi ketidakmurnian (*impurity*) di seluruh pohon keputusan yang dibangun (*split weight*).
+* **Skor Normalisasi**: Total kontribusi seluruh fitur dijumlahkan dan dinormalisasikan ke rentang $0.0$ s/d $1.0$ (atau $0\%$ s/d $100\%$).
+* **Fungsi Akademis**: Memungkinkan peneliti membuktikan secara empiris variabel mana yang paling memengaruhi (sensitif terhadap) penentuan harga jual pasar e-commerce.
 
 ---
 
@@ -378,6 +393,7 @@ Menyimpan hasil perhitungan optimasi harga AI per kata kunci pencarian.
 * `optimal_price` (NUMERIC): Proyeksi harga wajar tengah (Tier Optimal).
 * `high_price` (NUMERIC): Proyeksi harga wajar atas (Tier Premium).
 * `confidence_score` (NUMERIC): Koefisien determinasi R² dalam persentase (10% - 99%).
+* `feature_importances` (JSONB): Bobot tingkat kepentingan fitur XGBoost yang dinormalisasikan (0% - 100%).
 * `log_output` (TEXT): Log jejak konsol keluaran evaluasi ML Python.
 
 ### F. Tabel `search_keywords`
@@ -476,6 +492,36 @@ Sebuah halaman produk sepatu memiliki 3 varian di Tokopedia:
 > [!NOTE]
 > **Catatan Penting**: Sistem **tidak menghapus baris produk** tersebut dari database. Halaman produk tetap dipertahankan utuh beserta data ulasan dan ratingnya, namun nilai harga pasar produk tersebut diperbarui secara logis dari **Rp10.000** menjadi **Rp100.000** (harga sepatu riil termurah). Tindakan ini menyelamatkan data produk dari penghapusan massal sekaligus membuang bias umpan harga aksesoris.
 
+### D. Deskripsi Alur Aktivitas Pelatihan Model (Training Activity Flow)
+Proses pelatihan model XGBoost (XGBoost Training Flow) dirancang terstruktur menjadi 4 tahapan utama, mulai dari pemicuan oleh pengguna hingga penyimpanan hasil prediksi.
+
+#### 1. Tahap Inisialisasi & Orkestrasi (Aktor: User & Backend API)
+1. **Pemicuan Aktivitas**: Pengguna mengklik tombol "Retrain Model AI" pada Halaman Rekomendasi Harga AI (Frontend Vue 3).
+2. **Request API**: Frontend mengirimkan HTTP POST Request ke endpoint backend `/api/ml/optimize` beserta ID kata kunci.
+3. **Eksekusi Subprocess**: Backend server Go mengeksekusi script CLI Python `recommend.py` sebagai *background subprocess* menggunakan library `os/exec`.
+4. **Aliran Log Waktu Nyata**: Output standar (`stdout`) dari proses Python secara langsung ditangkap oleh backend Go untuk disalurkan atau disimpan.
+
+#### 2. Tahap Pengumpulan & Prapemrosesan Data (Aktor: ML Engine Python & PostgreSQL)
+5. **Penarikan Dataset (Fetching)**: Script `recommend.py` membuka koneksi ke PostgreSQL dan menarik kumpulan snapshot produk tabular spesifik untuk ID kata kunci target.
+6. **Validasi Jumlah Sampel**:
+   * **Kondisi A (Sampel < 3)**: Sistem membatalkan training XGBoost karena data kurang, beralih menghitung persentil statistik sederhana, dan melompat ke Tahap Finalisasi.
+   * **Kondisi B (Sampel >= 3)**: Data dimuat ke dalam Pandas DataFrame, dan proses Machine Learning dilanjutkan.
+7. **Pembersihan Outlier (Pre-processing)**: Modul `preprocess.py` membersihkan nilai kosong dan membuang produk anomali menggunakan metode *Capped IQR (Interquartile Range)* yang dibatasi *Persentil ke-5*, serta membuang batas stok tidak wajar (> 100.000).
+8. **Transformasi Fitur (Feature Engineering)**: Modul `features.py` mengubah tipe data kategorikal menjadi numerik dan menskalakan fitur angka menggunakan metode *MinMaxScaler* (Skala 0 s/d 1).
+
+#### 3. Tahap Pelatihan Algoritma (Aktor: XGBoost & Modul ML)
+9. **Cabang Strategi Berdasarkan Ukuran Data**:
+   * **Kondisi A (Sampel >= 20)**: Modul `train.py` memecah dataset (80% Train, 20% Test) dan melakukan penyetelan otomatis (Hyperparameter Tuning) menggunakan **GridSearchCV** dengan *3-fold Cross Validation*. Model terbaik kemudian dipilih.
+   * **Kondisi B (Sampel < 20)**: Modul menggunakan parameter model bawaan (default) dan mengevaluasi seluruh data tanpa pemisahan (*resubstitution*) untuk mengatasi keterbatasan sampel.
+10. **Pelatihan Utama & Evaluasi**: Model dievaluasi, sistem menghitung metrik eror regresi seperti *Mean Absolute Error (MAE)*, *RMSE*, *MAPE*, dan *R² (Koefisien Determinasi)*.
+11. **Pelatihan Ulang Final (Final Fit)**: Model dilatih ulang menggunakan 100% sampel data untuk mencapai generalisasi paling optimal pada rekomendasi.
+12. **Kalkulasi Harga Rekomendasi**: Model meramalkan (predict) target harga, lalu sistem mencari titik temu persentil prediksi: Persentil 25 (Harga Ekonomis), Persentil 50 (Harga Optimal), dan Persentil 75 (Harga Premium).
+
+#### 4. Tahap Finalisasi & Pembaruan Antarmuka (Aktor: PostgreSQL & Frontend)
+13. **Penyimpanan Prediksi**: Sistem menyimpan nilai-nilai harga tier P25, P50, P75, skor keyakinan prediksi (R² sebagai Confidence Score), beserta teks log terminal ke tabel `price_recommendations`.
+14. **Resolusi Endpoint**: Script Python berakhir secara sukses (Exit Code 0), dan Backend Go membalas respon HTTP 200 OK ke Frontend.
+15. **Visualisasi Dinamis UI**: Frontend memberikan notifikasi "Pelatihan Selesai", mengambil ulang (re-fetch) data rekomendasi terbaru, dan *Regex Parser Client-side* menguraikan log string untuk disajikan ke tabel indikator *Monospace Dasbor* (MAE, RMSE, MAPE, Parameter Terbaik).
+
 ---
 
 ## 8. DAFTAR API ROUTE (BACKEND ENDPOINTS)
@@ -502,6 +548,7 @@ Berikut adalah daftar endpoints REST API yang diekspos oleh server backend Go:
 | `POST` | `/api/ml/optimize` | Memicu proses training AI XGBoost per keyword. | Ya |
 | `GET` | `/api/ml/recommendations` | Mengambil rekomendasi harga yang dihasilkan oleh model XGBoost. | Ya |
 | `GET` | `/api/ml/dataset/download` | Mengunduh dataset produk format CSV untuk SPSS/Excel. | Ya |
+| `GET` | `/api/ml/correlation` | Menghitung matriks korelasi Pearson antarvariabel produk ter-filter dari kata kunci terpilih. | Ya |
 | `GET` | `/api/users` | Mengambil daftar seluruh akun terdaftar (Khusus Admin/Super Admin). | Ya (RBAC) |
 | `POST` | `/api/users` | Mendaftarkan akun pengguna baru (Khusus Admin/Super Admin). | Ya (RBAC) |
 | `PUT` | `/api/users/:id` | Mengubah username, password, atau role pengguna (Khusus Admin/Super Admin). | Ya (RBAC) |
@@ -534,6 +581,14 @@ Untuk memverifikasi tier harga ekonomis (P25), optimal (P50), dan premium (P75):
 3. Masukkan variabel volume ulasan (`total_rating_count`), jumlah varian (`total_variants`), dan stok (`total_stock`) ke kotak *Independent(s)*.
 4. Klik **OK**. SPSS akan menghitung tabel koefisien, nilai R-Square (R²), serta tingkat signifikansi pengaruh fitur prediktor terhadap harga jual.
 
+### Langkah 4: Analisis Matriks Korelasi (Pearson)
+Untuk membuat matriks korelasi bivariate guna menguji korelasi antar variabel independen (deteksi multikolinieritas) di SPSS:
+1. Klik menu **Analyze** $\rightarrow$ **Correlate** $\rightarrow$ **Bivariate**.
+2. Pindahkan seluruh variabel numerik yang ingin diuji (`price_shown`, `total_rating_count`, `total_variants`, `total_stock`, `min_order`, `rating`, `shop_reviews`) ke kotak **Variables**.
+3. Di bagian *Correlation Coefficients*, centang pilihan **Pearson**.
+4. Di bagian *Test of Significance*, pilih **Two-tailed** dan centang **Flag significant correlations**.
+5. Klik **OK**. SPSS akan memproyeksikan tabel matriks korelasi Pearson beserta nilai signifikansi (Sig. 2-tailed) dari masing-masing pasangan variabel.
+
 ---
 
 ## 10. SISTEM KEAMANAN: AUTENTIKASI JWT & OTORISASI PERAN (RBAC)
@@ -559,7 +614,7 @@ Setiap request ke endpoint API yang terproteksi disaring oleh Gin Middleware:
 2. **RequireRole**:
    * Melakukan validasi apakah peran (`role`) pengguna yang melekat pada konteks request diizinkan untuk memicu endpoint tersebut. Jika tidak diizinkan, backend mengembalikan status HTTP `403 Forbidden`.
 
-### C. Matriks Matrik Otorisasi (RBAC Matrix)
+### C. Matriks Otorisasi (RBAC Matrix)
 Sistem membedakan batasan operasional menjadi tiga peran pengguna:
 * **Super Admin**: Hak akses mutlak. Satu-satunya peran yang berwenang melakukan CRUD akun pengguna bertipe peran `admin` dan `user`. Akun Super Admin default (`superadmin`) dilindungi oleh sistem agar tidak dapat dihapus secara tidak sengaja oleh siapa pun.
 * **Admin**: Hak akses parsial. Diperbolehkan mengelola akun pengguna bertipe peran `user` biasa saja. Form dan kontrol API dibatasi sehingga Admin tidak dapat membuat Admin baru atau memodifikasi data Super Admin.
@@ -594,7 +649,7 @@ Antarmuka frontend PriceBoost dirancang mengikuti standar estetika modern (minim
 * **Persistensi Variabel**: Pilihan tema disimpan secara lokal di `localStorage`. Sistem akan memuat preferensi tema yang dipilih secara otomatis pada kunjungan berikutnya.
 
 ### D. Visualisasi Dinamis Metrik & Hyperparameter Optimal
-* **Ekstraksi String Log Dinamis**: Halaman konsol rekomendasi harga (`PriceRecommendations.vue`) dilengkapi dengan parser Regex di sisi klien untuk membedah *log output* training dari basis data. Pemecahan ini secara dinamis mengekstrak metrik evaluasi regresi (MAE, MAPE, RMSE) serta parameter optimal hasil GridSearchCV (`max_depth`, `learning_rate`, `n_estimators`, `subsample`).
+* **Ekstraksi String Log Dinamis**: Halaman Rekomendasi Harga AI (`PriceRecommendations.vue`) dilengkapi dengan parser Regex di sisi klien untuk membedah *log output* training dari basis data. Pemecahan ini secara dinamis mengekstrak metrik evaluasi regresi (MAE, MAPE, RMSE) serta parameter optimal hasil GridSearchCV (`max_depth`, `learning_rate`, `n_estimators`, `subsample`).
 * **Penyajian Grid Dasbor Monospace**: Metrik evaluasi model (MAE, MAPE, RMSE, R²) dan hyperparameter optimal disajikan dalam struktur tabel grid dasbor 5-kolom yang presisi, di mana setiap parameter memiliki label kecil di bagian atas dan nilai tebal di bawahnya, lengkap dengan media query responsif yang beralih ke 2-kolom pada perangkat mobile. Hal ini mempermudah pembacaan audit dan pelaporan data latih untuk kepentingan akademis skripsi tanpa perlu membuka log mentah.
 
 ---
@@ -614,9 +669,11 @@ Aplikasi frontend PriceBoost terdiri dari 5 halaman utama (views) yang diintegra
 ### B. Dashboard Overview (`DashboardOverview.vue`)
 * **Tujuan**: Menyajikan ikhtisar data hasil scraping secara global dalam bentuk visual.
 * **Konten & Komponen**:
-  - **4 Kartu Metrik Global**: Menampilkan total produk ter-scrape, jumlah merchant/toko unik yang terdeteksi, total snapshot historis harga, serta nilai rata-rata rating produk.
+  - **5 Kartu Metrik Global**: Menampilkan total produk ter-scrape, jumlah merchant/toko unik yang terdeteksi, total snapshot historis harga, total kata kunci aktif, serta rasio kesehatan dataset siap latih.
   - **Grafik Tren Harga (ApexCharts)**: Menampilkan visualisasi rata-rata harga produk di pasar dari waktu ke waktu.
-  - **Distribusi Kategori Produk**: Visualisasi berupa diagram lingkaran/baris sebaran jumlah data produk per kata kunci.
+  - **Distribusi Kategori Produk & Asal Kota**: Visualisasi diagram lingkaran sebaran kategori kata kunci dan diagram batang sebaran kota merchant teraktif.
+  - **Matriks Korelasi Pearson (Heatmap)**: Tabel korelasi visual dinamis bergaya Seaborn yang memadukan data dari kategori kata kunci pilihan melalui filter dropdown checkbox (floating popover) yang kompak, lengkap dengan fitur pembersihan outlier otomatis di sisi backend sebelum menghitung koefisien korelasi.
+
 
 ### C. Kontrol Scraper (`ScraperControl.vue`)
 * **Tujuan**: Mengelola parameter input scraping dan mengontrol proses background crawler.
@@ -632,6 +689,7 @@ Aplikasi frontend PriceBoost terdiri dari 5 halaman utama (views) yang diintegra
   - **Kartu Hasil AI**: Menampilkan batas harga rekomendasi (Ekonomis/P25, Optimal/P50, Premium/P75).
   - **Dashboard Grid Evaluasi (5-Kolom)**: Menampilkan skor koefisien determinasi ($R^2$), metrik kesalahan regresi (MAE, MAPE, RMSE), serta 4 lencana parameter optimal XGBoost (`n_estimators`, `max_depth`, `learning_rate`, `subsample`) hasil GridSearchCV.
   - **Statistik Deskriptif Dataset**: Menyajikan tabel parameter statistik harga, stok, dan rating produk (Min, Max, Rata-rata, Standar Deviasi) dari dataset yang telah dibersihkan dari outlier.
+  - **Grafik Feature Importance (ApexCharts)**: Diagram batang horizontal interaktif yang memetakan persentase tingkat pengaruh masing-masing variabel prediktor numerik terhadap model regresi XGBoost.
   - **Log Konsol Terminal**: Terminal teks reaktif yang menampilkan output *stdout* proses training Python ML secara langsung.
   - **Tombol Aksi**: Tombol *Retrain Model AI* untuk melatih ulang model, dan tombol *Download Dataset (SPSS)* untuk mengekspor data ke file CSV terstruktur.
 

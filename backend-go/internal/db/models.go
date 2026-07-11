@@ -145,9 +145,10 @@ type PriceRecommendation struct {
 	LowPrice        float64   `gorm:"column:low_price;type:numeric(12,2);not null" json:"low_price"`
 	OptimalPrice    float64   `gorm:"column:optimal_price;type:numeric(12,2);not null" json:"optimal_price"`
 	HighPrice       float64   `gorm:"column:high_price;type:numeric(12,2);not null" json:"high_price"`
-	ConfidenceScore float64   `gorm:"column:confidence_score;type:numeric(5,2);default:0.0" json:"confidence_score"`
-	LogOutput       string    `gorm:"column:log_output;type:text" json:"log_output"`
-	UpdatedAt       time.Time `gorm:"column:updated_at;type:timestamp with time zone;default:CURRENT_TIMESTAMP" json:"updated_at"`
+	ConfidenceScore    float64   `gorm:"column:confidence_score;type:numeric(5,2);default:0.0" json:"confidence_score"`
+	FeatureImportances string    `gorm:"column:feature_importances;type:jsonb" json:"feature_importances"`
+	LogOutput          string    `gorm:"column:log_output;type:text" json:"log_output"`
+	UpdatedAt          time.Time `gorm:"column:updated_at;type:timestamp with time zone;default:CURRENT_TIMESTAMP" json:"updated_at"`
 }
 
 // TableName overrides the table name for PriceRecommendation

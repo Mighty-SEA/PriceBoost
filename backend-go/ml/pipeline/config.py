@@ -20,8 +20,7 @@ FEATURES = [
     'rating_star_2', 
     'rating_star_1', 
     'total_rating_count',
-    'total_variants', 
-    'shop_reviews'
+    'total_variants'
 ]
 
 # Fitur yang akan dinormalisasi menggunakan MinMaxScaler
@@ -35,8 +34,7 @@ NUMERIC_FEATURES_TO_SCALE = [
     'rating_star_2', 
     'rating_star_1', 
     'total_rating_count',
-    'total_variants', 
-    'shop_reviews'
+    'total_variants'
 ]
 
 # Grid pencarian hyperparameter untuk GridSearchCV (Tuning XGBoost)

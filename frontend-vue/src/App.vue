@@ -27,6 +27,20 @@
 
     <!-- Sidebar Navigation -->
     <aside :class="['sidebar', isSidebarCollapsed ? 'collapsed' : '', isMobileMenuOpen ? 'mobile-open' : '']">
+      <!-- Floating Sidebar Toggle Collapse Button -->
+      <button 
+        class="sidebar-toggle-floating" 
+        @click="toggleSidebar"
+        :title="isSidebarCollapsed ? 'Perluas Menu' : 'Ciutkan Menu'"
+      >
+        <svg v-if="isSidebarCollapsed" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+        <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
       <!-- Premium Logo Mark -->
       <div class="sidebar-logo">
         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 5px var(--color-accent-glow)); flex-shrink: 0;">
@@ -103,79 +117,73 @@
           </svg>
           <span>Manajemen User</span>
         </li>
-
-        <!-- 7. Sidebar Toggle Collapse (Visible only on desktop devices > 768px) -->
-        <li 
-          class="menu-item toggle-sidebar-item" 
-          @click="toggleSidebar"
-          :title="isSidebarCollapsed ? 'Perluas Menu' : 'Ciutkan Menu'"
-        >
-          <svg v-if="isSidebarCollapsed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-          <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
-          <span>Ciutkan Menu</span>
-        </li>
       </ul>
 
-      <!-- Premium Theme Toggle Switch -->
-      <div class="theme-toggle-container">
-        <button class="theme-toggle-btn" @click="toggleTheme" :title="isSidebarCollapsed ? (theme === 'dark' ? 'White Mode' : 'Dark Mode') : ''">
-          <template v-if="theme === 'dark'">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
-              <circle cx="12" cy="12" r="5"></circle>
-              <line x1="12" y1="1" x2="12" y2="3"></line>
-              <line x1="12" y1="21" x2="12" y2="23"></line>
-              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-              <line x1="1" y1="12" x2="3" y2="12"></line>
-              <line x1="21" y1="12" x2="23" y2="12"></line>
-              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-            </svg>
-            <span>White Mode</span>
-          </template>
-          <template v-else>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-            <span>Dark Mode</span>
-          </template>
-        </button>
-      </div>
-
-      <!-- User Profile Card -->
-      <div 
-        class="sidebar-user-card" 
-        :title="isSidebarCollapsed ? `${username} (${formatRole(role)})` : ''"
-      >
-        <div class="avatar-circle">
-          {{ currentUsernameChar }}
+      <!-- Bottom Grouped Utilities -->
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;">
+        <!-- Academic Research Info Card -->
+        <div class="academic-info-card">
+          <div class="academic-badge">Aplikasi ini dibuat sebagai penelitian skripsi:</div>
+          <p class="academic-title">
+            PERANCANGAN APLIKASI PRICEBOOST UNTUK REKOMENDASI HARGA JUAL PRODUK TOKOPEDIA MENGGUNAKAN ALGORITMA XGBOOST
+          </p>
+          <div class="academic-author">
+            Oleh: <strong>Hibban Habiburrahman</strong><br/>
+            NIM: <strong>IF2021006</strong>
+          </div>
         </div>
-        <div class="user-details">
-          <div class="username-text">{{ username }}</div>
-          <div class="role-text">{{ formatRole(role) }}</div>
+
+        <!-- Premium Theme Toggle Switch -->
+        <div class="theme-toggle-container" style="margin-top: 0;">
+          <button class="theme-toggle-btn" @click="toggleTheme" :title="isSidebarCollapsed ? (theme === 'dark' ? 'White Mode' : 'Dark Mode') : ''">
+            <template v-if="theme === 'dark'">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+              <span>White Mode</span>
+            </template>
+            <template v-else>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="menu-icon">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <span>Dark Mode</span>
+            </template>
+          </button>
         </div>
-      </div>
 
-      <!-- Logout Button -->
-      <div style="margin-top: 10px;">
-        <button class="logout-btn" @click="handleLogout" :title="isSidebarCollapsed ? 'Keluar (Logout)' : ''">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-          <span>Keluar (Logout)</span>
-        </button>
-      </div>
+        <!-- User Profile Card -->
+        <div 
+          class="sidebar-user-card" style="margin-top: 0; margin-bottom: 0;"
+          :title="isSidebarCollapsed ? `${username} (${formatRole(role)})` : ''"
+        >
+          <div class="avatar-circle">
+            {{ currentUsernameChar }}
+          </div>
+          <div class="user-details">
+            <div class="username-text">{{ username }}</div>
+            <div class="role-text">{{ formatRole(role) }}</div>
+          </div>
+        </div>
 
-      <!-- Footer Info -->
-      <div class="sidebar-footer">
-        PriceBoost Client v1.0.0<br />
-        Backend Go: Port 8080
+        <!-- Logout Button -->
+        <div>
+          <button class="logout-btn" @click="handleLogout" :title="isSidebarCollapsed ? 'Keluar (Logout)' : ''">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Keluar (Logout)</span>
+          </button>
+        </div>
       </div>
     </aside>
 

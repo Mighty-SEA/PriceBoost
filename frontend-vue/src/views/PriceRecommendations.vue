@@ -235,6 +235,32 @@
                   </table>
                 </div>
               </div>
+
+              <!-- Feature Importance Horizontal Bar Chart -->
+              <div v-if="hasFeatureImportances(kw.id)" style="margin-bottom: 20px;">
+                <div style="border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; background: rgba(255, 255, 255, 0.01);">
+                  <div style="font-weight: 700; font-size: 12px; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                      📊 Tingkat Kepentingan Fitur XGBoost (Feature Importance)
+                    </div>
+                    <button 
+                      type="button" 
+                      @click.stop="downloadFeatureImportanceChart(kw.id)" 
+                      style="background-color: var(--color-success); color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 9px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; font-family: inherit;"
+                    >
+                      📥 Unduh PNG
+                    </button>
+                  </div>
+                  <apexchart 
+                    :ref="el => { if (el) chartRefs[kw.id] = el }"
+                    :key="theme"
+                    type="bar" 
+                    height="280" 
+                    :options="getChartOptions(kw.id)" 
+                    :series="getChartSeries(kw.id)"
+                  ></apexchart>
+                </div>
+              </div>
             </div>
             
             <!-- Sub-case A2: Failed (price == 0) -->
@@ -285,7 +311,7 @@
             <div>
               <a 
                 v-if="kw.total_products > 0"
-                :href="`${API_BASE}/ml/dataset/download?keyword_id=${kw.id}`"
+                :href="`${API_BASE}/ml/dataset/download?keyword_id=${kw.id}&token=${getToken()}`"
                 download
                 style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-primary); text-decoration: none; font-weight: 600; border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 6px; background: rgba(255,255,255,0.02); transition: all 0.2s ease;"
                 class="download-btn-link"
@@ -321,12 +347,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, inject } from 'vue'
 import axios from 'axios'
 import { usePriceBoost } from '../composables/usePriceBoost'
 import UiButton from '../components/UiButton.vue'
 import UiAlert from '../components/UiAlert.vue'
 import UiSpinner from '../components/UiSpinner.vue'
+
+const theme = inject('theme', ref('dark'))
 
 const {
   products,
@@ -339,6 +367,7 @@ const {
 } = usePriceBoost()
 
 const recommendations = ref([])
+const chartRefs = ref({})
 const optimizingIds = ref([])
 const expandedLogsIds = ref([])
 const expandedNormIds = ref([])
@@ -524,6 +553,150 @@ const parseBestParams = (logOutput) => {
   return null
 }
 
+const hasFeatureImportances = (keywordId) => {
+  const rec = getRecommendation(keywordId)
+  if (!rec || !rec.feature_importances) return false
+  try {
+    const parsed = typeof rec.feature_importances === 'string' ? JSON.parse(rec.feature_importances) : rec.feature_importances
+    return Object.keys(parsed).length > 0
+  } catch (e) {
+    return false
+  }
+}
+
+const getFeatureLabel = (key) => {
+  const labels = {
+    'total_rating_count': 'Volume Ulasan',
+    'total_stock': 'Stok Gudang',
+    'total_variants': 'Jumlah Varian',
+    'rating': 'Rating Rata-rata',
+    'min_order': 'Min Order',
+    'condition_val': 'Kondisi Barang',
+    'rating_star_5': 'Ulasan Bintang 5',
+    'rating_star_4': 'Ulasan Bintang 4',
+    'rating_star_3': 'Ulasan Bintang 3',
+    'rating_star_2': 'Ulasan Bintang 2',
+    'rating_star_1': 'Ulasan Bintang 1'
+  }
+  return labels[key] || key
+}
+
+const getChartSeries = (keywordId) => {
+  const rec = getRecommendation(keywordId)
+  if (!rec || !rec.feature_importances) return []
+  try {
+    const parsed = typeof rec.feature_importances === 'string' ? JSON.parse(rec.feature_importances) : rec.feature_importances
+    const sorted = Object.entries(parsed)
+      .map(([key, val]) => ({ name: getFeatureLabel(key), val: val * 100 }))
+      .sort((a, b) => b.val - a.val)
+    
+    return [{
+      name: 'Tingkat Kepentingan (%)',
+      data: sorted.map(item => parseFloat(item.val.toFixed(1)))
+    }]
+  } catch (e) {
+    return []
+  }
+}
+
+const getChartOptions = (keywordId) => {
+  const rec = getRecommendation(keywordId)
+  if (!rec || !rec.feature_importances) return {}
+  try {
+    const parsed = typeof rec.feature_importances === 'string' ? JSON.parse(rec.feature_importances) : rec.feature_importances
+    const sortedCategories = Object.entries(parsed)
+      .map(([key, val]) => ({ name: getFeatureLabel(key), val }))
+      .sort((a, b) => b.val - a.val)
+      .map(item => item.name)
+
+    const labelColor = theme.value === 'light' ? '#4b5563' : '#a1a1aa'
+
+    return {
+      chart: {
+        id: 'feature-importance-chart-' + keywordId,
+        type: 'bar',
+        toolbar: { show: true },
+        background: 'transparent',
+        foreColor: labelColor
+      },
+      plotOptions: {
+        bar: {
+          horizontal: true,
+          borderRadius: 4,
+          barHeight: '60%',
+          distributed: true
+        }
+      },
+      colors: ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#6366f1', '#14b8a6', '#f43f5e', '#06b6d4', '#84cc16', '#a855f7'],
+      dataLabels: {
+        enabled: true,
+        formatter: (val) => `${val}%`,
+        style: {
+          fontSize: '10px',
+          fontWeight: 'bold',
+          colors: ['#ffffff']
+        }
+      },
+      xaxis: {
+        categories: sortedCategories,
+        labels: {
+          style: { colors: labelColor },
+          formatter: (val) => `${val}%`
+        }
+      },
+      yaxis: {
+        labels: {
+          style: { colors: labelColor, fontSize: '11px', fontWeight: 600 }
+        }
+      },
+      grid: {
+        borderColor: theme.value === 'light' ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.05)',
+        xaxis: { lines: { show: true } }
+      },
+      tooltip: {
+        theme: theme.value,
+        y: { formatter: (val) => `${val}%` }
+      },
+      legend: { show: false }
+    }
+  } catch (e) {
+    return {}
+  }
+}
+
+const downloadFeatureImportanceChart = (keywordId) => {
+  const chartId = 'feature-importance-chart-' + keywordId
+  console.log(`[PriceRecommendations] Tombol unduh PNG diklik untuk Keyword ID: ${keywordId}`)
+  
+  const chartComponent = chartRefs.value[keywordId]
+  console.log(`[PriceRecommendations] Status Component Ref:`, chartComponent ? 'Ditemukan' : 'Tidak Ditemukan')
+  
+  if (chartComponent && chartComponent.chart) {
+    console.log(`[PriceRecommendations] Status Instance Raw Chart: Ditemukan. Menghasilkan Data URI...`)
+    
+    chartComponent.chart.dataURI().then(({ imgURI }) => {
+      console.log(`[PriceRecommendations] Sukses: Data URI berhasil digenerate. Memulai download...`)
+      
+      const downloadLink = document.createElement('a')
+      downloadLink.href = imgURI
+      downloadLink.download = `feature-importance-keyword-${keywordId}.png`
+      document.body.appendChild(downloadLink)
+      downloadLink.click()
+      document.body.removeChild(downloadLink)
+      
+      console.log(`[PriceRecommendations] Sukses: Download dipicu dengan nama berkas 'feature-importance-keyword-${keywordId}.png'`)
+    }).catch(err => {
+      console.error(`[PriceRecommendations] ERROR: Gagal generate Data URI dari chart:`, err)
+    })
+  } else {
+    console.error(`[PriceRecommendations] ERROR: Komponen chart untuk ID ${keywordId} atau properti .chart-nya tidak ditemukan.`, chartComponent)
+  }
+}
+
+const getToken = () => {
+  return localStorage.getItem('token') || ''
+}
+
 onMounted(async () => {
   await fetchKeywords()
   await fetchProducts()
@@ -551,7 +724,7 @@ onBeforeUnmount(() => {
 }
 
 .keyword-opt-card.is-expanded {
-  grid-column: span 2;
+  grid-column: 1 / -1;
   cursor: default;
 }
 
@@ -733,5 +906,9 @@ onBeforeUnmount(() => {
     border-top: none !important;
     padding-top: 0 !important;
   }
+}
+
+:deep(.apexcharts-toolbar) {
+  display: none !important;
 }
 </style>

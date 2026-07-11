@@ -121,21 +121,147 @@
         </UiCard>
 
         <!-- Right: Preprocessing Guidelines -->
-        <UiCard title="Pedoman Matematika Pembersihan Data">
-          <template #header-icon>🧮</template>
-          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; display: flex; flex-direction: column; gap: 10px;">
-            <p style="margin: 0; font-size: 13px;">
-              Sistem optimasi harga melakukan pembersihan data otomatis secara *real-time* sebelum melatih model XGBoost:
-            </p>
-            <div style="border-left: 2px solid var(--color-accent); padding-left: 10px; font-style: italic; background: rgba(255, 255, 255, 0.01); padding: 8px; border-radius: 4px;">
-              <strong>Metode Outlier IQR:</strong><br/>
-              Batas atas harga wajar dihitung berdasarkan: <br/>
-              <span class="font-mono" style="font-size: 10px; color: var(--color-accent);">[Q3 + 1.5 * (Q3 - Q1)]</span>.<br/>
-              Produk dengan harga ekstrem di luar batas ini disingkirkan agar model terhindar dari distorsi bias.
-            </div>
-            <div style="border-left: 2px solid #10b981; padding-left: 10px; font-style: italic; background: rgba(255, 255, 255, 0.01); padding: 8px; border-radius: 4px;">
-              <strong>Normalisasi MinMaxScaler:</strong><br/>
-              Semua fitur numerik (wishlist, rating, stok) diskalakan ulang ke rentang <span class="font-mono" style="font-size: 10px; color: #10b981;">[0, 1]</span> untuk stabilitas konvergensi gradient boosting.
+        <!-- Right: Correlation Matrix Heatmap -->
+        <UiCard title="Matriks Korelasi Pearson (Hubungan Variabel)">
+          <template #header-icon>📊</template>
+          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; display: flex; flex-direction: column; gap: 12px;">
+            <!-- Correlation Matrix Section inside Card -->
+            <div>
+              <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 12px 0;">
+                Mengukur hubungan linear (Pearson $r$) antarvariabel numerik dataset. Outlier harga disaring otomatis per kata kunci.
+              </p>
+
+              <!-- Dropdown Selection Controls (More Compact) -->
+              <div style="position: relative; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <div style="font-weight: 600; font-size: 11px; color: var(--text-primary);">Pilih Kata Kunci:</div>
+                <div style="display: flex; align-items: center; gap: 10px; position: relative;">
+                  <button 
+                    type="button" 
+                    @click="showKeywordDropdown = !showKeywordDropdown"
+                    style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; min-width: 160px; justify-content: space-between;"
+                  >
+                    <span>{{ selectedKeywordsForCorr.length }} Kategori Terpilih</span>
+                    <span>{{ showKeywordDropdown ? '▲' : '▼' }}</span>
+                  </button>
+                  
+                  <!-- Floating Checkbox List Dropdown -->
+                  <div 
+                    v-if="showKeywordDropdown" 
+                    style="position: absolute; right: 0; top: 32px; z-index: 100; width: 220px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); padding: 12px; display: flex; flex-direction: column; gap: 8px;"
+                  >
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
+                      <button type="button" @click="selectAllKeywords" style="background: none; border: none; color: var(--color-accent); font-size: 10px; cursor: pointer; font-weight: 700; padding: 0;">Semua</button>
+                      <button type="button" @click="deselectAllKeywords" style="background: none; border: none; color: var(--text-muted); font-size: 10px; cursor: pointer; font-weight: 700; padding: 0;">Batal</button>
+                    </div>
+                    
+                    <div style="max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; text-align: left;">
+                      <div v-for="kw in keywords" :key="kw.id" style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary);">
+                        <input 
+                          type="checkbox" 
+                          :id="'kw-checkbox-' + kw.id" 
+                          :value="kw.id" 
+                          v-model="selectedKeywordsForCorr"
+                          style="cursor: pointer; accent-color: var(--color-accent);"
+                        />
+                        <label :for="'kw-checkbox-' + kw.id" style="cursor: pointer; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; flex: 1;">
+                          {{ kw.keyword }}
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span v-if="selectedKeywordsForCorr.length === 0" style="font-size: 10px; color: var(--color-danger);">
+                    ⚠️ Pilih minimal 1 kata kunci!
+                  </span>
+                  <button 
+                    type="button" 
+                    class="theme-toggle-btn"
+                    style="width: auto; padding: 6px 12px; background-color: var(--color-accent); color: white; font-size: 11px; font-weight: 600; border-radius: 6px; cursor: pointer; border: none;"
+                    :disabled="selectedKeywordsForCorr.length === 0 || loadingCorr"
+                    @click="generateCorrelation"
+                  >
+                    <span v-if="loadingCorr">⏳ Menghitung...</span>
+                    <span v-else>⚡ Generate Heatmap</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Correlation Heatmap Results -->
+              <div v-if="corrMatrixData" style="overflow-x: auto; background: rgba(0,0,0,0.05); padding: 16px; border-radius: 8px; border: 1px solid var(--border-color);">
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px;">
+                  <span>Sampel: <strong>{{ corrMatrixData.total_samples }} produk</strong></span>
+                  <button 
+                    v-if="corrMatrixData.total_samples >= 2"
+                    type="button" 
+                    @click="downloadHeatmap" 
+                    style="background-color: var(--color-success); color: white; border: none; padding: 5px 10px; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; font-family: inherit;"
+                  >
+                    📥 Unduh PNG
+                  </button>
+                </div>
+
+                <div v-if="corrMatrixData.total_samples < 2" style="text-align: center; color: var(--color-danger); font-size: 11px; padding: 10px 0;">
+                  {{ corrMatrixData.message || "Data bersih terlalu sedikit." }}
+                </div>
+
+                <!-- Heatmap Table & Vertical Colorbar side-by-side -->
+                <div v-else style="display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 10px; flex-wrap: wrap; padding: 10px;">
+                  <!-- Heatmap Table -->
+                  <div style="overflow-x: auto; display: flex; justify-content: center;">
+                    <table style="border-collapse: collapse; text-align: center; background: transparent;">
+                      <tbody>
+                        <tr v-for="(vRow, idx) in corrMatrixData.variables" :key="vRow">
+                          <!-- Y Axis Labels (Transparent Theme-based) -->
+                          <td style="padding: 0 15px 0 5px; font-size: 11px; font-weight: 700; color: var(--text-primary); text-align: right; width: 110px; border: none; height: 52px; background: transparent; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 110px;">
+                            {{ vRow }}
+                          </td>
+                          <!-- Cells -->
+                          <td 
+                            v-for="(rVal, jIdx) in corrMatrixData.matrix[idx]" 
+                            :key="jIdx"
+                            :style="getHeatmapStyle(rVal)"
+                            style="width: 52px; height: 52px; font-size: 11px; font-weight: 700; font-family: 'Consolas', monospace; border: 1px solid var(--border-color); transition: all 0.2s;"
+                            :title="`Korelasi ${vRow} - ${corrMatrixData.variables[jIdx]}: ${rVal.toFixed(4)}`"
+                          >
+                            {{ Math.abs(rVal) >= 0.999 ? (rVal > 0 ? '1' : '-1') : rVal.toFixed(2) }}
+                          </td>
+                        </tr>
+                        <!-- X Axis Labels at the Bottom -->
+                        <tr>
+                          <td style="background: transparent; border: none; width: 110px;"></td>
+                          <td 
+                            v-for="v in corrMatrixData.variables" 
+                            :key="v" 
+                            style="padding-top: 10px; font-size: 10px; font-weight: 700; color: var(--text-primary); text-align: center; border: none; width: 52px; word-break: break-word; background: transparent; line-height: 1.2;"
+                          >
+                            {{ getShortName(v) }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- Vertical Colorbar (Compact & responsive to theme) -->
+                  <div style="display: flex; align-items: center; gap: 8px; height: 312px; padding-bottom: 20px;">
+                    <div 
+                      style="background: linear-gradient(to top, rgb(59, 76, 192), rgb(241, 245, 249) 50%, rgb(180, 4, 38)); width: 15px; height: 100%; border-radius: 2px; border: 1px solid var(--border-color);"
+                    ></div>
+                    <div style="display: flex; flex-direction: column; justify-content: space-between; height: 100%; font-size: 10px; font-weight: 700; color: var(--text-secondary); font-family: 'Consolas', monospace; line-height: 1; padding: 2px 0;">
+                      <span>1.0</span>
+                      <span>0.5</span>
+                      <span>0.0</span>
+                      <span>-0.5</span>
+                      <span>-1.0</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div v-else style="text-align: center; padding: 25px 10px; border: 1px dashed var(--border-color); border-radius: 6px; font-size: 11px; color: var(--text-muted); margin-top: 10px;">
+                Pilih kata kunci dan klik **Generate Heatmap** untuk melihat matriks korelasi.
+              </div>
             </div>
           </div>
         </UiCard>
@@ -188,12 +314,15 @@
           </table>
         </div>
       </UiCard>
+
+
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, inject, ref } from 'vue'
+import { computed, onMounted, inject, ref, watch } from 'vue'
+import axios from 'axios'
 import { usePriceBoost } from '../composables/usePriceBoost'
 import UiCard from '../components/UiCard.vue'
 import UiSpinner from '../components/UiSpinner.vue'
@@ -210,8 +339,217 @@ const {
   fetchStats,
   formatPrice,
   keywords,
-  fetchKeywords
+  fetchKeywords,
+  API_BASE
 } = usePriceBoost()
+
+// Correlation Matrix States
+const selectedKeywordsForCorr = ref([])
+const loadingCorr = ref(false)
+const corrMatrixData = ref(null)
+const showKeywordDropdown = ref(false)
+
+// Auto select all keywords by default once loaded
+watch(keywords, (newKws) => {
+  if (newKws && newKws.length > 0 && selectedKeywordsForCorr.value.length === 0) {
+    selectedKeywordsForCorr.value = newKws.map(k => k.id)
+  }
+}, { immediate: true })
+
+const selectAllKeywords = () => {
+  selectedKeywordsForCorr.value = keywords.value.map(k => k.id)
+}
+
+const deselectAllKeywords = () => {
+  selectedKeywordsForCorr.value = []
+}
+
+const generateCorrelation = async () => {
+  if (selectedKeywordsForCorr.value.length === 0) return
+  loadingCorr.value = true
+  try {
+    const token = localStorage.getItem('token')
+    const res = await axios.get(`${API_BASE}/ml/correlation`, {
+      params: {
+        keyword_ids: selectedKeywordsForCorr.value.join(',')
+      },
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    })
+    if (res.data && res.data.status === 'success') {
+      corrMatrixData.value = res.data
+    }
+  } catch (err) {
+    console.error("Gagal generate correlation matrix", err)
+  } finally {
+    loadingCorr.value = false
+  }
+}
+
+const getHeatmapStyle = (rVal) => {
+  const absVal = Math.abs(rVal);
+  if (rVal > 0) {
+    // Positive correlation: Red (coolwarm red)
+    return {
+      backgroundColor: `rgba(180, 4, 38, ${absVal})`,
+      color: absVal > 0.45 ? '#ffffff' : '#1e293b',
+      border: '1px solid #ffffff'
+    }
+  } else if (rVal < 0) {
+    // Negative correlation: Blue (coolwarm blue)
+    return {
+      backgroundColor: `rgba(59, 76, 192, ${absVal})`,
+      color: absVal > 0.45 ? '#ffffff' : '#1e293b',
+      border: '1px solid #ffffff'
+    }
+  } else {
+    // No correlation (0)
+    return {
+      backgroundColor: '#ffffff',
+      color: '#1e293b',
+      border: '1px solid #ffffff'
+    }
+  }
+}
+
+const downloadHeatmap = () => {
+  if (!corrMatrixData.value || !corrMatrixData.value.matrix) return
+  
+  const matrix = corrMatrixData.value.matrix
+  const variables = corrMatrixData.value.variables
+  const n = variables.length
+  
+  // Dimensions for Drawing (Seaborn standard layout)
+  const leftPadding = 120
+  const topPadding = 50
+  const rightPadding = 80 // Space for vertical colorbar
+  const bottomPadding = 80 // Space for bottom X labels
+  
+  const cellSize = 55
+  
+  const width = leftPadding + (n * cellSize) + rightPadding
+  const height = topPadding + (n * cellSize) + bottomPadding
+  
+  const canvas = document.createElement('canvas')
+  const dpr = window.devicePixelRatio || 1
+  canvas.width = width * dpr
+  canvas.height = height * dpr
+  
+  const ctx = canvas.getContext('2d')
+  ctx.scale(dpr, dpr)
+  
+  // Clean white background
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, width, height)
+  
+  // Title
+  ctx.font = 'bold 14px sans-serif'
+  ctx.fillStyle = '#0f172a'
+  ctx.textAlign = 'center'
+  ctx.fillText('Correlation Matrix Heatmap', leftPadding + (n * cellSize) / 2, 28)
+  
+  const gridTop = topPadding
+  const gridLeft = leftPadding
+  
+  // Draw cells
+  for (let i = 0; i < n; i++) {
+    const y = gridTop + (i * cellSize)
+    
+    // Y-Axis Labels (Left)
+    ctx.font = 'bold 11px sans-serif'
+    ctx.fillStyle = '#1e293b'
+    ctx.textAlign = 'right'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(variables[i], gridLeft - 15, y + (cellSize / 2))
+    
+    for (let j = 0; j < n; j++) {
+      const x = gridLeft + (j * cellSize)
+      const rVal = matrix[i][j]
+      const absVal = Math.abs(rVal)
+      
+      // Seaborn coolwarm style colors
+      let cellBg = '#ffffff'
+      let cellText = '#1e293b'
+      
+      if (rVal > 0) {
+        cellBg = `rgba(180, 4, 38, ${absVal})`
+        cellText = absVal > 0.45 ? '#ffffff' : '#1e293b'
+      } else if (rVal < 0) {
+        cellBg = `rgba(59, 76, 192, ${absVal})`
+        cellText = absVal > 0.45 ? '#ffffff' : '#1e293b'
+      }
+      
+      // Draw background cell
+      ctx.fillStyle = cellBg
+      ctx.fillRect(x, y, cellSize, cellSize)
+      
+      // Draw cell border (White border like Seaborn)
+      ctx.strokeStyle = '#ffffff'
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(x, y, cellSize, cellSize)
+      
+      // Draw text value
+      ctx.font = '11px monospace'
+      ctx.fillStyle = cellText
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      
+      const valStr = absVal >= 0.999 ? (rVal > 0 ? '1' : '-1') : rVal.toFixed(2)
+      ctx.fillText(valStr, x + (cellSize / 2), y + (cellSize / 2))
+    }
+  }
+  
+  // X-Axis Labels (Bottom)
+  for (let j = 0; j < n; j++) {
+    const x = gridLeft + (j * cellSize)
+    ctx.font = 'bold 11px sans-serif'
+    ctx.fillStyle = '#1e293b'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'top'
+    
+    // Draw distinct abbreviations to match screen HTML layout
+    ctx.fillText(getShortName(variables[j]), x + (cellSize / 2), gridTop + (n * cellSize) + 12)
+  }
+  
+  // Vertical Colorbar (Right side)
+  const barWidth = 18
+  const barHeight = n * cellSize
+  const barX = gridLeft + (n * cellSize) + 25
+  const barY = gridTop
+  
+  const gradient = ctx.createLinearGradient(0, barY + barHeight, 0, barY)
+  gradient.addColorStop(0, 'rgb(59, 76, 192)')
+  gradient.addColorStop(0.5, 'rgb(241, 245, 249)')
+  gradient.addColorStop(1, 'rgb(180, 4, 38)')
+  
+  ctx.fillStyle = gradient
+  ctx.fillRect(barX, barY, barWidth, barHeight)
+  
+  // Colorbar Border
+  ctx.strokeStyle = '#cbd5e1'
+  ctx.lineWidth = 1
+  ctx.strokeRect(barX, barY, barWidth, barHeight)
+  
+  // Colorbar Tick Labels (1.00 down to -1.00)
+  const ticks = ['1.00', '0.75', '0.50', '0.25', '0.00', '-0.25', '-0.50', '-0.75', '-1.00']
+  ctx.font = '10px monospace'
+  ctx.fillStyle = '#64748b'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  
+  ticks.forEach((tick, idx) => {
+    const yPos = barY + (idx * (barHeight / (ticks.length - 1)))
+    ctx.fillText(tick, barX + barWidth + 8, yPos)
+  })
+  
+  // Trigger export download
+  const link = document.createElement('a')
+  link.download = `correlation_matrix_${new Date().toISOString().slice(0, 10)}.png`
+  link.href = canvas.toDataURL('image/png')
+  link.click()
+}
+
 
 // Database quality analysis states computed on client-side
 const totalDetailed = computed(() => products.value.filter(p => p.has_detail).length)
@@ -423,4 +761,16 @@ onMounted(() => {
   fetchProducts()
   fetchKeywords()
 })
+
+const getShortName = (name) => {
+  switch (name) {
+    case 'Harga Jual': return 'Harga'
+    case 'Min Order': return 'Order'
+    case 'Stok': return 'Stok'
+    case 'Rating Produk': return 'Rating'
+    case 'Jml Ulasan': return 'Ulasan'
+    case 'Jml Varian': return 'Varian'
+    default: return name
+  }
+}
 </script>

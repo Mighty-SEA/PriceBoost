@@ -45,6 +45,7 @@ def main():
         optimal_price = float(np.percentile(prices, 50))
         high_price = float(np.percentile(prices, 75))
         confidence = 50.0 # Keyakinan rendah karena sampel sedikit
+        importances = {}
         
         print(f"--- [METRIK STATISTIK FALLBACK] ---")
         print(f"P25 (Ekonomis) : Rp{low_price:,.2f}")
@@ -64,7 +65,7 @@ def main():
         X, y = scale_features(df)
 
         # 7. Training & Evaluasi Model (GridSearchCV)
-        low_price, optimal_price, high_price, confidence = train_and_evaluate(X, y)
+        low_price, optimal_price, high_price, confidence, importances = train_and_evaluate(X, y)
 
     # 8. Konversi tipe data untuk SQL & simpan ke database
     low_price = float(max(0.0, round(low_price, 2)))
@@ -72,7 +73,7 @@ def main():
     high_price = float(max(0.0, round(high_price, 2)))
     confidence = float(round(confidence, 2))
 
-    save_price_recommendation(conn, args.keyword_id, keyword_name, low_price, optimal_price, high_price, confidence)
+    save_price_recommendation(conn, args.keyword_id, keyword_name, low_price, optimal_price, high_price, confidence, importances)
     
     # Tutup koneksi database
     conn.close()
