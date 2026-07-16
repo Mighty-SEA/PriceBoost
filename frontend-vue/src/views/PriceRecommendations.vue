@@ -311,7 +311,7 @@
             <div>
               <a 
                 v-if="kw.total_products > 0"
-                :href="`${API_BASE}/ml/dataset/download?keyword_id=${kw.id}&token=${getToken()}`"
+                :href="`${API_BASE}/ml/dataset/download?keyword_id=${kw.id}&clean=true&token=${getToken()}`"
                 download
                 style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-primary); text-decoration: none; font-weight: 600; border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 6px; background: rgba(255,255,255,0.02); transition: all 0.2s ease;"
                 class="download-btn-link"

@@ -92,51 +92,60 @@ func DownloadDatasetHandler(c *gin.Context) {
 		return
 	}
 
-	// 2.5 Hitung IQR & Saring Data Outlier (Pembersihan Data)
+	cleanQuery := c.Query("clean")
+	isClean := cleanQuery == "true"
+
 	var filteredRows []DatasetRow
-	var prices []float64
-	for _, row := range rows {
-		if row.PriceShown > 0 {
-			prices = append(prices, row.PriceShown)
-		}
-	}
 
-	n := len(prices)
-	if n >= 4 {
-		// Buat salinan prices untuk diurutkan
-		sortedPrices := make([]float64, len(prices))
-		copy(sortedPrices, prices)
-		sort.Float64s(sortedPrices)
-
-		percentile := func(pct float64) float64 {
-			idx := pct * float64(n-1)
-			lowIdx := math.Floor(idx)
-			highIdx := math.Ceil(idx)
-			if lowIdx == highIdx {
-				return sortedPrices[int(lowIdx)]
-			}
-			return sortedPrices[int(lowIdx)] + (sortedPrices[int(highIdx)]-sortedPrices[int(lowIdx)])*(idx-lowIdx)
-		}
-
-		q1 := percentile(0.25)
-		q3 := percentile(0.75)
-		p5 := percentile(0.05) // Batasi 5% termurah untuk menyingkirkan aksesoris/pernak-pernik
-		iqr := q3 - q1
-
-		lowerBound := q1 - 1.5*iqr
-		if lowerBound < p5 {
-			lowerBound = p5
-		}
-		upperBound := q3 + 1.5*iqr
-
-		// Saring hanya data yang berada di dalam rentang wajar (IQR clean data)
+	if isClean {
+		// Hitung IQR & Saring Data Outlier (Pembersihan Data)
+		var prices []float64
 		for _, row := range rows {
-			if row.PriceShown >= lowerBound && row.PriceShown <= upperBound {
-				filteredRows = append(filteredRows, row)
+			if row.PriceShown > 0 {
+				prices = append(prices, row.PriceShown)
 			}
+		}
+
+		n := len(prices)
+		if n >= 4 {
+			// Buat salinan prices untuk diurutkan
+			sortedPrices := make([]float64, len(prices))
+			copy(sortedPrices, prices)
+			sort.Float64s(sortedPrices)
+
+			percentile := func(pct float64) float64 {
+				idx := pct * float64(n-1)
+				lowIdx := math.Floor(idx)
+				highIdx := math.Ceil(idx)
+				if lowIdx == highIdx {
+					return sortedPrices[int(lowIdx)]
+				}
+				return sortedPrices[int(lowIdx)] + (sortedPrices[int(highIdx)]-sortedPrices[int(lowIdx)])*(idx-lowIdx)
+			}
+
+			q1 := percentile(0.25)
+			q3 := percentile(0.75)
+			p5 := percentile(0.05) // Batasi 5% termurah untuk menyingkirkan aksesoris/pernak-pernik
+			iqr := q3 - q1
+
+			lowerBound := q1 - 1.5*iqr
+			if lowerBound < p5 {
+				lowerBound = p5
+			}
+			upperBound := q3 + 1.5*iqr
+
+			// Saring hanya data yang berada di dalam rentang wajar (IQR clean data)
+			for _, row := range rows {
+				if row.PriceShown >= lowerBound && row.PriceShown <= upperBound {
+					filteredRows = append(filteredRows, row)
+				}
+			}
+		} else {
+			// Jika data di bawah 4 produk, lewati filter IQR
+			filteredRows = rows
 		}
 	} else {
-		// Jika data di bawah 4 produk, lewati filter IQR
+		// Tanpa pembersihan (Raw Data dari Scraper Control)
 		filteredRows = rows
 	}
 
@@ -201,7 +210,11 @@ func DownloadDatasetHandler(c *gin.Context) {
 	writer.Flush()
 
 	// 4. Set Headers and stream response
-	fileName := fmt.Sprintf("dataset_%s.csv", kw.Keyword)
+	suffix := "raw"
+	if isClean {
+		suffix = "clean"
+	}
+	fileName := fmt.Sprintf("dataset_%s_%s.csv", kw.Keyword, suffix)
 	c.Header("Content-Description", "File Transfer")
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", fileName))
 	c.Header("Content-Type", "text/csv")

@@ -273,6 +273,16 @@
                     >
                       Detail
                     </UiButton>
+                    <a 
+                      v-if="kw.total_products > 0"
+                      :href="`${API_BASE}/ml/dataset/download?keyword_id=${kw.id}&clean=false&token=${getToken()}`"
+                      download
+                      style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 10px; font-size: 11px; font-weight: 600; text-decoration: none; border-radius: 6px; background-color: var(--color-success); color: white; border: none; cursor: pointer; transition: all 0.2s ease;"
+                      title="Download Dataset Mentah (CSV)"
+                      @click.stop
+                    >
+                      📥 CSV
+                    </a>
                     <UiButton 
                       variant="primary" 
                       :disabled="kw.detailed_products === kw.total_products || detailLoading"
@@ -530,6 +540,10 @@ const {
   formatDate,
   API_BASE
 } = usePriceBoost()
+
+const getToken = () => {
+  return localStorage.getItem('token') || ''
+}
 
 // Cookies Input collapse state
 const showCookieInput = ref(false)
